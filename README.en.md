@@ -16,9 +16,9 @@ The GitHub source reads the installed HOI4 version for scaffolding and validatio
 
 **Codex users** can install [hoi4-modding](platform/codex/hoi4-modding/INSTALL.md) separately. See the [version and AI guide](platform/codex/hoi4-modding/references/version-ai.md) for the scope of the checks. The bundle includes standalone skill v1.6.0, which retains its own version number.
 
-> Current version **3.5.0** (2026-12-29). GitHub: [Kiant98/dsh-hoi4-modding](https://github.com/Kiant98/dsh-hoi4-modding) ｜ npm: [dsh-hoi4-modding](https://www.npmjs.com/package/dsh-hoi4-modding)
+> Current version **3.5.1** (2026-12-29). GitHub: [Kiant98/dsh-hoi4-modding](https://github.com/Kiant98/dsh-hoi4-modding) ｜ npm: [dsh-hoi4-modding](https://www.npmjs.com/package/dsh-hoi4-modding)
 
-**[Download the complete DSH bundle v3.5.0](https://github.com/Kiant98/dsh-hoi4-modding/releases/download/v3.5.0/dsh-hoi4-modding-3.5.0.zip)** · [Release notes](https://github.com/Kiant98/dsh-hoi4-modding/releases/tag/v3.5.0)
+**[Download the complete DSH bundle v3.5.1](https://github.com/Kiant98/dsh-hoi4-modding/releases/download/v3.5.1/dsh-hoi4-modding-3.5.1.zip)** · [Release notes](https://github.com/Kiant98/dsh-hoi4-modding/releases/tag/v3.5.1)
 
 ### Diagnostics in 3.5.0
 
@@ -277,8 +277,8 @@ Settings → Plugins → search `dsh-hoi4-modding` → install (click update to 
 git clone https://github.com/Kiant98/dsh-hoi4-modding.git dsh-hoi4-modding
 cd dsh-hoi4-modding
 
-# Route 3: download the release asset dsh-hoi4-modding-3.5.0.zip
-unzip dsh-hoi4-modding-3.5.0.zip -d dsh-hoi4-modding
+# Route 3: download the release asset dsh-hoi4-modding-3.5.1.zip
+unzip dsh-hoi4-modding-3.5.1.zip -d dsh-hoi4-modding
 cd dsh-hoi4-modding
 
 # Route 4: from npm (since 3.1.0)

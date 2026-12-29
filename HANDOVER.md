@@ -1,7 +1,7 @@
 # 交接文件（HANDOVER）
 
 > 写给接手本项目的人（或未来的自己）。读完这一篇 + `STRUCTURE.md` + `ARCHITECTURE.md`，你就能安全地开始改代码。
-> 工具包 3.5.0（2026-12-29），GitHub 标签 `v3.5.0`，npm 包 `dsh-hoi4-modding@3.5.0`。独立技能版号 1.6.0。
+> 工具包 3.5.1（2026-12-29），GitHub 标签 `v3.5.1`，npm 包 `dsh-hoi4-modding@3.5.1`。独立技能版号 1.6.0。
 
 ---
 

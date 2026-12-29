@@ -1,11 +1,17 @@
 // Run this against the extracted npm tarball so missing "files" entries fail CI.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const root = resolve(process.argv[2] ?? '.');
+if (process.argv[2]) {
+  const files = await readdir(root, { recursive: true });
+  const generated = files.filter(name =>
+    /(^|[\\/])(__pycache__|\.cache|\.modkit)([\\/]|$)|\.(py[co]|log|sqlite)$/i.test(name));
+  assert.deepEqual(generated, [], 'generated files in the distributed package');
+}
 const read = (name) => readFile(resolve(root, name), 'utf8');
 const plugin = JSON.parse(await read('plugin.json'));
 const pkg = JSON.parse(await read('package.json'));

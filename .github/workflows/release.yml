@@ -8,6 +8,9 @@ permissions:
   contents: read
   id-token: write
 
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
 jobs:
   publish:
     runs-on: ubuntu-latest
