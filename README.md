@@ -16,9 +16,9 @@ GitHub 源码可按本机版本生成和校验模组，已用 HOI4 1.20.2.1 原�
 
 **Codex 用户**可单独安装 [hoi4-modding](platform/codex/hoi4-modding/INSTALL.md)，也可查阅[版本变化与 AI 策略](platform/codex/hoi4-modding/references/version-ai.md)。完整工具包含独立技能 v1.6.0，单独安装时保留它自己的版本号。
 
-> 当前版本 **3.5.0**（2026-12-29）。GitHub：[Kiant98/dsh-hoi4-modding](https://github.com/Kiant98/dsh-hoi4-modding) ｜ npm：[dsh-hoi4-modding](https://www.npmjs.com/package/dsh-hoi4-modding)
+> 当前版本 **3.5.1**（2026-12-29）。GitHub：[Kiant98/dsh-hoi4-modding](https://github.com/Kiant98/dsh-hoi4-modding) ｜ npm：[dsh-hoi4-modding](https://www.npmjs.com/package/dsh-hoi4-modding)
 
-**[下载 DSH 完整工具包 v3.5.0](https://github.com/Kiant98/dsh-hoi4-modding/releases/download/v3.5.0/dsh-hoi4-modding-3.5.0.zip)** · [发布说明](https://github.com/Kiant98/dsh-hoi4-modding/releases/tag/v3.5.0)
+**[下载 DSH 完整工具包 v3.5.1](https://github.com/Kiant98/dsh-hoi4-modding/releases/download/v3.5.1/dsh-hoi4-modding-3.5.1.zip)** · [发布说明](https://github.com/Kiant98/dsh-hoi4-modding/releases/tag/v3.5.1)
 
 ### 3.5.0 新增的诊断功能
 
@@ -277,8 +277,8 @@ kiant_hoi4_plan action=status   → 进度、下一步、依赖是否满足
 git clone https://github.com/Kiant98/dsh-hoi4-modding.git dsh-hoi4-modding
 cd dsh-hoi4-modding
 
-# 方式三：下载 Release 附件 dsh-hoi4-modding-3.5.0.zip
-unzip dsh-hoi4-modding-3.5.0.zip -d dsh-hoi4-modding
+# 方式三：下载 Release 附件 dsh-hoi4-modding-3.5.1.zip
+unzip dsh-hoi4-modding-3.5.1.zip -d dsh-hoi4-modding
 cd dsh-hoi4-modding
 
 # 方式四：从 npm 安装（3.1.0 起）

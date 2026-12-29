@@ -1,6 +1,6 @@
 {
   "name": "dsh-hoi4-modding",
-  "version": "3.5.0",
+  "version": "3.5.1",
   "description": "钢铁雄心4（HOI4）模组开发工具包。为 DeepSeek Harness 注册 15 个技能和 22 个 MCP 工具，配套模组工程师 agent 和 163 篇参考文档。支持按目标版本生成与校验模组、离线预览、对比测试日志、查询本机脚本用例，检查依赖覆盖、地图与字体。",
   "license": "MIT",
   "author": "kiant",
