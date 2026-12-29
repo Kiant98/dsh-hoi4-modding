@@ -151,7 +151,7 @@ tech_air_techs_folder  tech_air_doctrine_folder  tech_electronics_folder  tech_i
 
 ### 三条硬事实
 
-1. **`should_be_open` 不存在**（TNO/MD 全局零命中）。窗口开合一律用国家 flag / 变量 + `visible`。
+1. 当时的 TNO/MD 样本未检出 `should_be_open`。可用国家标记或变量配合 `visible` 控制开合。
 2. **脚本窗口之间没有自动互斥**。要「开 A 关 B」必须自己在 A 的 open effect 里清 B 的 flag。
 3. **`dirty` 默认每 tick 刷新**；不写 `dirty` 会持续重绘，卡顿。推荐
    `add_to_variable = { var = ui_NS value = 1 }` 触发，`dirty = ui_NS`。

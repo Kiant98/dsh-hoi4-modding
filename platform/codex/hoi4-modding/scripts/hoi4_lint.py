@@ -29,16 +29,20 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pdx_parser as pdx  # noqa: E402
 
-from _paths import find_game_dir, dlc_graphics, graphics_key
+from _paths import find_game_dir, find_user_dir, dlc_graphics, graphics_key
+from _reports import configure, version
+from playset import matching_entry, target_path
 
 DEFAULT_GAME = find_game_dir()
 CACHE_PATH = Path(__file__).resolve().parent / ".cache" / "vanilla_index.json"
 from _paths import game_version as _read_version, version_family, revision
-INDEX_FORMAT = 4
+from resource_layers import ResourceView, sprite_names
+import semantic_checks
+
+INDEX_FORMAT = 5
 
 SCRIPT_EXTS = {".txt", ".gfx", ".gui"}
 TEXT_EXTS = {".txt", ".gfx", ".gui", ".yml", ".asset", ".csv", ".md", ".json"}
-SPRITE_RE = re.compile(r'\bname\s*=\s*"?((?:GFX_)[A-Za-z0-9_.\-]+)"?')
 LOC_LINE_RE = re.compile(r'^\s*([A-Za-z0-9_@.\-]+):\d*\s+(.*)$')
 
 
@@ -115,10 +119,11 @@ def _parse_dir_ids(game: Path, subdir: str, container: str | None) -> set[str]:
     return ids
 
 
-def build_vanilla_index(game: Path) -> dict:
+def build_vanilla_index(game: Path, *, persist=True) -> dict:
     print(f"[cache] 构建原版索引（{game}）…", file=sys.stderr)
     idx: dict[str, list[str]] = {}
 
+    origins = {key: {} for key in ("sprites", "events", "loc")}
     sprites: set[str] = set()
     texfiles: set[str] = set()
     for path in (game / "interface").rglob("*.gfx"):
@@ -126,22 +131,29 @@ def build_vanilla_index(game: Path) -> dict:
             text = path.read_text(encoding="utf-8-sig", errors="ignore")
         except OSError:
             continue
-        sprites.update(SPRITE_RE.findall(text))
+        ids = sorted(sprite_names(text))
+        origins["sprites"][path.relative_to(game).as_posix()] = ids
+        sprites.update(ids)
         texfiles.update(re.findall(r'texturefile\s*=\s*"([^"]+)"', text))
     for path in (game / "gfx").rglob("*.gfx"):
         try:
             text = path.read_text(encoding="utf-8-sig", errors="ignore")
         except OSError:
             continue
-        sprites.update(SPRITE_RE.findall(text))
+        ids = sorted(sprite_names(text))
+        origins["sprites"][path.relative_to(game).as_posix()] = ids
+        sprites.update(ids)
 
     loc_keys: set[str] = set()
-    for path in (game / "localisation" / "english").glob("*.yml"):
+    for path in (game / "localisation" / "english").rglob("*.yml"):
         try:
+            file_keys = []
             for line in path.read_text(encoding="utf-8-sig", errors="ignore").splitlines():
                 m = LOC_LINE_RE.match(line)
                 if m:
                     loc_keys.add(m.group(1))
+                    file_keys.append(m.group(1))
+            origins["loc"][path.relative_to(game).as_posix()] = file_keys
         except OSError:
             continue
 
@@ -200,7 +212,9 @@ def build_vanilla_index(game: Path) -> dict:
         except OSError:
             continue
         tree, _ = pdx.parse_text(text)
-        event_ids.update(ev["id"] for ev in extract_events(tree))
+        ids = [ev["id"] for ev in extract_events(tree)]
+        origins["events"][path.relative_to(game).as_posix()] = ids
+        event_ids.update(ids)
 
     scripted_effect_names: set[str] = set()
     for path in (game / "common" / "scripted_effects").rglob("*.txt"):
@@ -228,6 +242,7 @@ def build_vanilla_index(game: Path) -> dict:
     idx = {
         "game": str(game.resolve()), "format": INDEX_FORMAT, "revision": revision(game),
         "version": _read_version(game),
+        "origins": origins,
         "sprites": sorted(sprites),
         "dlc_graphics": dlc_graphics(game),
         "texturefiles": sorted(texfiles),
@@ -244,8 +259,12 @@ def build_vanilla_index(game: Path) -> dict:
         "mios": sorted(mio_ids),
         "special_projects": sorted(sp_ids),
     }
-    CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    CACHE_PATH.write_text(json.dumps(idx, ensure_ascii=False, indent=0), encoding="utf-8")
+    if persist:
+        try:
+            CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+            CACHE_PATH.write_text(json.dumps(idx, ensure_ascii=False, indent=0), encoding="utf-8")
+        except OSError as exc:
+            print(f"[cache] 缓存不可写，使用内存索引 {exc}", file=sys.stderr)
     print(
         f"[cache] sprites={len(sprites)} loc={len(loc_keys)} focus={len(focus_ids)} "
         f"ideas={len(idea_ids)} decisions={len(decision_ids)} techs={len(tech_ids)} "
@@ -426,17 +445,25 @@ def extract_named_blocks(tree: pdx.Block, container: str | None = None) -> list[
 # ---------------------------------------------------------------------------
 
 class Linter:
-    def __init__(self, mod_dir: Path, game: Path | None, vanilla: dict | None, strict: bool = False, target: str | None = None):
+    def __init__(self, mod_dir: Path, game: Path | None, vanilla: dict | None, strict: bool = False, target: str | None = None,
+                 user_dir: Path | None = None, languages=None, dependencies=()):
         self.mod = mod_dir.resolve()
         self.game = game
         self.vanilla = vanilla or {}
+        self.dependencies = tuple(dependencies or ())
+        self.loc_values = {}
         self.strict = strict
         raw = target or _read_version(game)
         self.family = version_family(raw) if raw != "unknown" else None
         self.languages = {}
-        self.expected_languages = {"english", "simp_chinese"}
+        self.user_dir = (user_dir or find_user_dir())
+        if self.user_dir:
+            self.user_dir = self.user_dir.expanduser().resolve()
+        self.expected_languages = set(languages) if languages is not None else {"english", "simp_chinese"}
+        self.explicit_languages = languages is not None
         self.report = Report(mod=str(self.mod))
-        self.report.stats.update(game_version=raw, vanilla_references=bool(vanilla))
+        self.report.stats.update(game_version=raw, vanilla_references=bool(vanilla), skill_version=version(),
+                                 index_version=self.vanilla.get("version"), index_revision=self.vanilla.get("revision"))
         self.mod_sprites: set[str] = set()
         self.mod_loc: dict[str, tuple[str, int]] = {}
         self.mod_loc_dups: list[tuple[str, str, int]] = []
@@ -466,10 +493,14 @@ class Linter:
         else:
             self._check_descriptor(descriptor, is_mod_file=False)
         sibling = mod.parent / f"{mod.name}.mod"
-        if sibling.exists():
-            self._check_descriptor(sibling, is_mod_file=True)
+        entry = matching_entry(mod, self.user_dir)
+        if not entry and sibling.is_file():
+            entry = sibling
+        if entry:
+            self.report.stats["launcher_entry"] = str(entry)
+            self._check_descriptor(entry, is_mod_file=True)
         else:
-            self.warn("mod.sibling_mod_missing", mod / f"{mod.name}.mod", 1, f"缺少同级 {mod.name}.mod，启动器无法直接识别（install_mod.py 可生成）")
+            self.warn("mod.sibling_mod_missing", sibling, 1, "未在玩家目录或工作副本旁找到可核对的启动器入口")
 
         if not any((mod / d).exists() for d in ("common", "events", "history", "interface", "gfx", "localisation", "map")):
             self.warn("mod.empty", mod, 1, "未发现任何内容目录（common/events/history/interface/gfx/localisation/map）")
@@ -482,12 +513,15 @@ class Linter:
         if not name:
             self.err("mod.descriptor_name", path, 1, "descriptor 缺少 name")
         sv = tree.first_scalar("supported_version")
+        sv_line = tree.get("supported_version").line if tree.get("supported_version") else 1
         if not sv:
             self.err("mod.descriptor_version", path, 1, "descriptor 缺少 supported_version")
         elif not re.fullmatch(r"\d+\.\d+(?:\.\*|(?:\.\d+){1,2})", sv):
-            self.err("mod.version_format", path, 1, f"supported_version 格式无效 {sv!r}")
+            self.err("mod.version_format", path, sv_line, f"supported_version 格式无效 {sv!r}")
         elif self.family and version_family(sv) != self.family:
-            self.warn("mod.version_mismatch", path, 1, f"{sv!r} 与目标 {self.family}.* 不一致")
+            self.warn("mod.version_mismatch", path, sv_line, f"{sv!r} 与目标 {self.family}.* 不一致")
+        for thumbnail in tree.get_all("thumbnail"):
+            self.warn("mod.thumbnail_field", path, thumbnail.line, "预览图字段应使用 picture，请核对实际图片路径")
         picture = tree.first_scalar("picture")
         if picture:
             candidates = [self.mod / picture, path.parent / picture]
@@ -498,16 +532,21 @@ class Linter:
             if not p:
                 self.err("mod.path_missing", path, 1, ".mod 文件缺少 path（启动器靠它定位内容）")
             else:
-                target = Path(p.replace("\\\\", "\\"))
-                if not target.is_absolute() and target.parts and target.parts[0] == "mod":
-                    target = self.mod.parent / Path(*target.parts[1:])
+                at_entry = self.user_dir and path.parent.resolve() == (self.user_dir / "mod").resolve()
+                try:
+                    target = target_path(p, self.user_dir if at_entry else path.parent.parent)
+                except (ValueError, RuntimeError, OSError) as exc:
+                    self.err("mod.path_invalid", path, tree.get("path").line, f"入口路径无法解析 {exc}")
+                    return
                 if not target.exists():
                     self.err("mod.path_not_found", path, 1, f"path 指向的目录不存在：{p}")
                 elif target.resolve() != self.mod:
                     self.warn("mod.path_mismatch", path, 1, f"path 指向 {target}，与当前校验目录 {self.mod} 不一致")
         for entry in tree.find_entries("replace_path"):
             if entry.scalar:
-                self.report.stats.setdefault("replace_paths", []).append(entry.scalar)
+                paths = self.report.stats.setdefault("replace_paths", [])
+                if entry.scalar not in paths:
+                    paths.append(entry.scalar)
         tags = tree.get_all("tags")
         for t in tags:
             if isinstance(t.value, pdx.Block):
@@ -543,17 +582,23 @@ class Linter:
     # ---- 3. 本地化 ----
     def check_localisation(self):
         loc_dir = self.mod / "localisation"
-        if not loc_dir.exists():
-            self.warn("loc.missing", loc_dir, 1, "没有 localisation/ 目录")
+        if not loc_dir.is_dir():
+            # Concrete missing focus/event/etc. keys are checked in check_content.
+            self.report.stats["localisation"] = "no_directory"
             return
-        for path in loc_dir.rglob("*.yml"):
+        files = sorted(loc_dir.rglob("*.yml"))
+        for path in files:
             self._check_loc_file(path)
-        # 重复 key
+        if files and not self.explicit_languages and all(
+                "replace" in file.relative_to(loc_dir).parts[:-1] for file in files):
+            self.expected_languages = set(self.languages)
+        self.report.stats["translation_languages"] = sorted(self.expected_languages)
         for lang in sorted(self.expected_languages):
             present = self.languages.get(lang, {})
             for key, (rel, line) in self.mod_loc.items():
                 if key not in present:
                     self.warn("loc.translation_missing", rel, line, f"{lang} 缺少 {key}")
+        semantic_checks.translations(self.loc_values, self.expected_languages, self.warn)
         for key, rel, line in self.mod_loc_dups:
             self.err("loc.duplicate_key", self.mod / rel, line, f"本地化 key 重复：{key}")
 
@@ -589,23 +634,21 @@ class Linter:
             key = m.group(1)
             if not m.group(2).strip().startswith('"'):
                 self.warn("loc.format", path, lineno, f"key {key} 的值未以双引号开始")
+            elif not semantic_checks.QUOTED.match(m.group(2)):
+                self.warn("loc.quote", path, lineno, f"{key} 的值没有闭合双引号，请检查跨行文本及转义")
             if key in seen:
                 self.mod_loc_dups.append((key, rel, lineno))
             else:
                 seen[key] = lineno
+                self.loc_values.setdefault(expected.removeprefix("l_"), {})[key] = (m.group(2), path, lineno)
                 self.mod_loc.setdefault(key, (rel, lineno))
 
     def has_loc(self, key: str) -> bool:
         if key in self.mod_loc:
             return True
-        if self.vanilla and key in self._vanilla_loc_set():
+        if key in self.resources.external["loc"]:
             return True
         return False
-
-    def _vanilla_loc_set(self) -> set[str]:
-        if not hasattr(self, "_vanilla_loc_cache"):
-            self._vanilla_loc_cache = set(self.vanilla.get("loc", []))
-        return self._vanilla_loc_cache
 
     # ---- 4. 内容语义 ----
     def check_content(self, trees: dict[Path, pdx.Block]):
@@ -613,6 +656,7 @@ class Linter:
 
         for path, tree in trees.items():
             rel = self.rel(path)
+            semantic_checks.script(rel, tree, self.warn)
             if "/national_focus/" in f"/{rel}" or rel.startswith("common/national_focus/"):
                 for fid, loc_hint, icon, line in extract_focuses(tree):
                     self._add_def("focus", fid, rel, line)
@@ -620,7 +664,11 @@ class Linter:
                         self.err("loc.missing_focus", path, line, f"国策 {fid} 缺少本地化 key（默认用 id 作为 key）")
                     if loc_hint and not self.has_loc(loc_hint):
                         self.err("loc.missing_focus_text", path, line, f"国策 {fid} 的 text={loc_hint} 缺少本地化")
-                    self._check_icon(path, line, icon, "focus")
+                for block in focus_blocks(tree):
+                    for icon, line, conditional in semantic_checks.focus_icons(block):
+                        if conditional:
+                            self.report.stats["conditional_icons"] += 1
+                        self._check_icon(path, line, icon, "focus")
             elif rel.startswith("events/") or "/events/" in f"/{rel}":
                 for ev in extract_events(tree):
                     self._add_def("event", ev["id"], rel, ev["line"])
@@ -693,6 +741,29 @@ class Linter:
                 for name, line in extract_named_blocks(tree, "special_projects"):
                     self._add_def("special_project", name, rel, line)
 
+    def check_gui_windows(self, trees):
+        requests = []
+        for path, tree in trees.items():
+            if not self.rel(path).lower().startswith("common/scripted_guis/"):
+                continue
+            for root in tree.get_all("scripted_gui"):
+                if not root.block:
+                    continue
+                for panel in root.block.pairs():
+                    if not panel.block:
+                        continue
+                    for window in panel.block.get_all("window_name"):
+                        if window.scalar and not semantic_checks.dynamic(window.scalar):
+                            requests.append((path, window.line, window.scalar))
+        self.report.stats["gui_window_references"] = len(requests)
+        if not requests or not self.vanilla:
+            return
+        known = self.resources.gui_containers({name for _, _, name in requests})
+        for path, line, name in requests:
+            if name not in known:
+                self.warn("gui.window", path, line, f"在有效 interface/*.gui 中未定位到容器 {name}。"
+                          "核对大小写、加载顺序、DLC 和未完整解析的文件")
+
     def _add_def(self, kind: str, name: str, rel: str, line: int):
         self._defined.setdefault(kind, []).append((name, rel, line))
 
@@ -711,36 +782,44 @@ class Linter:
                     1,
                     "2D spriteType 定义应放在 interface/*.gfx；放在 gfx/ 下游戏可能不会加载（原版 2D sprite 全在 interface/）",
                 )
-            self.mod_sprites.update(SPRITE_RE.findall(text))
-            for tex in re.findall(r'texturefile\s*=\s*"([^"]+)"', text):
-                candidate = self.mod / tex.replace("\\", "/")
-                if self.vanilla and self.game and not candidate.exists():
-                    game_candidate = self.game / tex.replace("\\", "/")
-                    if not game_candidate.exists():
-                        pack = self.vanilla.get("dlc_graphics", {}).get(graphics_key(tex))
-                        if pack:
-                            self.add("info", "gfx.dlc", path, 1, f"{tex} 位于 {pack}，核对播放集")
-                        else:
-                            self.err("gfx.texture_missing", path, 1, f"未在模组、原版或本机已解包 DLC 中找到 {tex}")
+            self.mod_sprites.update(sprite_names(text))
+            tree, _ = pdx.parse_text(text)
+            for e in tree.walk():
+                if e.key.lower() != "texturefile" or not e.scalar:
+                    continue
+                tex = e.scalar
+                if semantic_checks.dynamic(tex):
+                    continue
+                state = self.resources.texture(tex)
+                if state == "invalid":
+                    self.warn("gfx.texture_path", path, e.line, f"请使用模组内相对路径 {tex}")
+                elif state == "masked":
+                    self.warn("gfx.texture_masked", path, e.line, f"{tex} 位于被替换目录，检查依赖与覆盖顺序")
+                elif state == "unknown" and self.vanilla:
+                    pack = self.vanilla.get("dlc_graphics", {}).get(graphics_key(tex))
+                    if pack:
+                        self.add("info", "gfx.dlc", path, e.line, f"{tex} 位于 {pack}，核对播放集")
+                    else:
+                        self.err("gfx.texture_missing", path, e.line, f"在已检查的目录与本机已解包 DLC 中未找到 {tex}")
 
     def has_sprite(self, name: str) -> bool:
         if not name or name.startswith("["):
             return True  # 动态/脚本化名称
         if name in self.mod_sprites:
             return True
-        if not self.vanilla or name in self._vanilla_sprite_set():
+        if not self.vanilla or name in self.resources.external["sprites"]:
             return True
         return False
-
-    def _vanilla_sprite_set(self) -> set[str]:
-        if not hasattr(self, "_vanilla_sprites_cache"):
-            self._vanilla_sprites_cache = set(self.vanilla.get("sprites", []))
-        return self._vanilla_sprites_cache
 
     def _check_icon(self, path: Path, line: int, icon: str | None, kind: str):
         if not icon:
             return
-        if icon.startswith("["):
+        if semantic_checks.dynamic(icon):
+            return
+        if not self.has_sprite(icon) and icon in self.resources.hidden:
+            mask = self.resources.hidden[icon][0]
+            self.warn("gfx.masked", path, line, f"{icon} 原定义 {mask['path']} 已被 {mask['reason']} "
+                      f"遮蔽，未在当前层找到替代定义。核对依赖与加载顺序")
             return
         if kind == "decision":
             if icon.startswith("GFX_"):
@@ -780,7 +859,7 @@ class Linter:
 
     # ---- 6. 冲突 ----
     def check_event_calls(self, trees):
-        known = set(self.vanilla.get("events", ()))
+        known = set(self.resources.external["events"])
         known.update(key for key, _, _ in self._defined.get("event", ()))
         local_names = {e.scalar for p, root in trees.items() if self.rel(p).startswith("events/")
                        for e in root.get_all("add_namespace") if e.scalar}
@@ -835,10 +914,13 @@ class Linter:
             self.err("mod.not_found", self.mod, 1, "Mod 目录不存在")
             return self.report
         self.check_structure()
+        self.resources = ResourceView(self.game, self.vanilla, self.dependencies, self.mod)
+        self.report.stats.update(resource_layers=self.resources.summary, conditional_icons=0)
         trees = self.check_scripts()
         self.collect_sprites()
         self.check_localisation()
         self.check_content(trees)
+        self.check_gui_windows(trees)
         self.check_conflicts()
         self.check_event_calls(trees)
         from ai_checks import check_ai, check_defines
@@ -853,17 +935,18 @@ class Linter:
 # ---------------------------------------------------------------------------
 
 def main(argv: list[str] | None = None) -> int:
-    for stream in (sys.stdout, sys.stderr):
-        try:
-            stream.reconfigure(encoding="utf-8", errors="replace")
-        except (AttributeError, ValueError):
-            pass
     ap = argparse.ArgumentParser(description="HOI4 Mod 静态校验器")
+    configure(ap)
+    ap.add_argument("--user-dir", type=Path, help="玩家目录，用于匹配实际 .mod 入口")
+    ap.add_argument("--dependency", action="append", type=Path, default=[],
+                    help="按低到高的优先级指定依赖目录，可重复。查图标、贴图、事件和本地化")
+    ap.add_argument("--language", action="append", help="目标本地化语言，可重复指定，例如 simp_chinese")
     ap.add_argument("mod", type=Path, help="Mod 目录")
     ap.add_argument("--game", type=Path, default=DEFAULT_GAME)
     ap.add_argument("--target-version", help="指定目标版本")
     ap.add_argument("--json", action="store_true", help="输出 JSON")
     ap.add_argument("--no-vanilla", action="store_true", help="跳过原版对比（不构建缓存）")
+    ap.add_argument("--no-cache", action="store_true", help="在内存中构建原版索引，不读写缓存")
     ap.add_argument("--refresh-cache", action="store_true", help="强制重建原版索引缓存")
     args = ap.parse_args(argv)
 
@@ -872,13 +955,15 @@ def main(argv: list[str] | None = None) -> int:
         if not args.game or not (args.game / "common").is_dir():
             print(f"[warn] 找不到游戏目录 {args.game}，将跳过原版对比", file=sys.stderr)
         else:
-            vanilla = load_vanilla_index(args.game, refresh=args.refresh_cache)
+            vanilla = (build_vanilla_index(args.game, persist=False) if args.no_cache
+                       else load_vanilla_index(args.game, refresh=args.refresh_cache))
 
     try:
-        linter = Linter(args.mod, args.game, vanilla, target=args.target_version)
-    except ValueError as exc:
+        linter = Linter(args.mod, args.game, vanilla, target=args.target_version,
+                        user_dir=args.user_dir, languages=args.language, dependencies=args.dependency)
+        report = linter.run()
+    except (ValueError, OSError) as exc:
         ap.error(str(exc))
-    report = linter.run()
     data = report.summary()
     data["script_files"] = report.stats.get("script_files", 0)
     data["vanilla_index"] = bool(vanilla)
@@ -888,6 +973,10 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(f"== HOI4 Lint: {data['mod']}")
         print(f"目标 {data.get('game_version', 'unknown')} | AI 策略 {data.get('ai_strategies', 0)} | Lua Defines {data.get('defines_files', 0)}（仅静态）")
+        if "resource_layers" in data:
+            layers = data["resource_layers"]
+            print("依赖", layers["dependencies"], "同路径遮蔽", layers["same_path"],
+                  "目录遮蔽", layers["replace_path"], "条件图标引用", data["conditional_icons"])
         if not vanilla:
             print("未比对原版，无法确认外部引用")
         if data["issues"]:

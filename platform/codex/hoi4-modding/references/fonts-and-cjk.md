@@ -1,143 +1,46 @@
-# 中文字体与 `????` 的真正根因（HOI4 1.19.3 实测）
+# 中文字体、字形与行高度量
 
-> 这一页推翻了很多教程里「装个字体 mod 就好」的说法。
-> 实测对象：原版 1.19.3 + 历史工坊样本（含 3 个字体/汉化 mod）。
+同一个控件的字体名可以通过语言覆盖指向不同的 BMFont 文件。先确认玩家使用的语言、已加载模组及实际生效的 `.gfx` 与 `.fnt`。字体文件本身可以包含汉字。原版常用多个中文分片，第三方包也可以把字形放在其他文件里。单看名字、目录或覆盖清单无法断定是否缺字。
 
-## 0. 一句话
+## 实际检查
 
-**汉字不在 `.fnt` 里，在 `gfx/fonts/chinese/` 的分片里；只有被 `interface/core_chinese.gfx` 的
-`bitmapfont_override` 覆盖过的字体名，才有中文分片。**
+从技能根目录运行。`$Mod` 指要检查的模组。若主模组依赖字体包，可用 `--dependency` 按加载顺序逐个加入。检查顺序为游戏、依赖、目标模组。
 
-所以：控件写 `font = "hoi_14mbs"` → 这个字体名没有分片 → 中文一律 `????`。
-和是否装了第三方字体 mod **无关**。
+```powershell
+python scripts/font_audit.py "$Mod" --game "$Game"
+python scripts/font_audit.py "$Mod" --dependency "$FontPack" --sample "工业建设" --json "$NewReport"
+python scripts/font_audit.py --game "$Game" --list-supported
+```
 
-## 1. 机制
+- 解析 `interface/*.gfx` 及子目录中的 `bitmapfont`、`bitmapfont_override`，核对 `fontfiles`、`path` 和简体中文语言条件。按相对路径和 `replace_path` 合并，遇到多个同名候选时要人工复核。`core_chinese.gfx`、`chatfonts.gfx` 和 `load_screen_font.gfx` 都可能影响显示。
+- 对照 GUI 的 `font` 和 `buttonFont` 引用。即使目标包只提供字体定义、没有 GUI，也检查它写入或替换的字体链。
+- `metric_issues` 将同一链里的文件分别与首个文件比较 `lineHeight` 和 `base`。不一致时检查裁切、行距与基线偏移。度量告警和字符缺失需要分别验证。
+- `--list-supported` 列出至少读到一个基本汉字的字体。`basic_cjk` 统计文本 BMFont 中 U+4E00 至 U+9FFF 的不同字符编号。`--sample` 按指定文字逐字检查整条链。无法读完文件时见 `unchecked`，未验证项包括二进制 BMFont。静态结果不涵盖字形图集内容、引擎回退和最终渲染。
+- 扫描退出码 0 表示检查范围内未发现需处理项，1 表示有度量、覆盖、未读取或候选冲突需要核实，2 表示输入或输出错误。没有目标引用或定义时请查看扫描范围。
 
-原版 `interface/core_chinese.gfx` 里有 **37 个 `bitmapfont_override` 块**，形状是：
+## 分页字体
+
+每个 `char` 的 `page` 按完整整数匹配，页 1 和页 10 分开。检查 `common pages`、每条 `page id/file`、`chars count` 与实际记录。导出分片后要按新文件核对页号和字符数。单页旧字体可能没有显式页记录。报告将越界页和数量差异记为 `page_issues`，不把指向未知页的字符当成已读到的有效字形。
+
+`unresolved_textures` 列出未定位的页贴图和受影响的样本文字。先查声明的页文件，再查同名 DDS、TGA 或编号候选。找到候选不保证引擎使用了它。字形 ID、分页和贴图、行高与实际显示分别核对。未解析的二进制字体仍需使用相应格式的工具复查。贴图缺失或记录计数差异可能来自旧导出方式，先对照同版本原版，避免批量重写。
+
+## 示例与修订
+
+在 1.20.2.1 的一次字体替换测试中，`loadscreen_tip` 使用了 `hoi_24header` 和 `Arial_20`。两者行高为 24 和 23，基线为 19 和 20。后者仍有 6,763 个基本汉字编号。诊断时应分别核对字号、基线和样本文字。
+
+新增覆盖时，先定义或确认基础字体名，准备实际的字体文件与图集，再按本机 `interface/core_chinese.gfx` 的有效定义选择覆盖。以下是结构示意，文件名需替换为项目资源。
 
 ```pdx
-bitmapfont_override = {
-    name = "hoi_16mbs"
-    fontfiles = {
-        "gfx/fonts/hoi_16mbs.fnt"
-        "gfx/fonts/chinese/hoi_16mbs_0.fnt"
-        "gfx/fonts/chinese/hoi_16mbs_1.fnt"
-        "gfx/fonts/chinese/hoi_16mbs_2.fnt"
-        "gfx/fonts/chinese/hoi_16mbs_3.fnt"
+bitmapfonts = {
+    bitmapfont_override = {
+        name = "my_ui_font"
+        fontfiles = {
+            "gfx/fonts/my_ui_font"
+            "gfx/fonts/my_ui_font_zh"
+        }
+        languages = { "l_simp_chinese" }
     }
-    languages = { "l_simp_chinese" }
 }
 ```
 
-- 基础 `.fnt`（`gfx/fonts/hoi_16mbs.fnt`）**只含拉丁字形**；
-- `gfx/fonts/chinese/hoi_16mbs_Nof4.fnt` 才含汉字（`hoi_16mbs` 四片合计 41,952 个 CJK 字形）；
-- 切到 `l_simp_chinese` 时，引擎用 override 里的 `fontfiles` 整体替换该字体名的字形表。
-
-实测数据：游戏全部 57 个 `.fnt` 文件，**自身 CJK 字形计数全部为 0**。
-这就是「拉丁字母正常、汉字变问号」的完整解释。
-
-## 2. 安全字体名单（1.19.3，37 个）
-
-```
-ToolTip_Font  AnimatedMapText
-Main_14  Main_14_black  Main_14_bold  Main_14_eu  Main_14_grey  Main_16
-Arial12  cg_16b  garamond_14
-hoi4_typewriter16  hoi4_typewriter16_inverted  hoi4_typewriter22  hoi4_typewriter22_inverted
-hoi_16mbs  hoi_18  hoi_18b  hoi_18mbs  hoi_20b  hoi_20bs
-hoi_22chat  hoi_22tech  hoi_24header  hoi_30  hoi_30header  hoi_33  hoi_36header
-hoi_arrow_font  nsb_hoi_24header  nsb_hoi_36header  tahoma_60
-vic_18  vic_18_black  vic_22  vic_36  vic_36_black
-```
-
-**不在这个名单里的字体名，一律不要用来显示中文。** 典型踩坑：
-`hoi_14mbs`、`hoi_15mbs`、`hoi_12mbs` —— 名字看着像，但没有分片。
-
-### 常用选择建议
-
-| 场景 | 字体 |
-|---|---|
-| 普通正文 / tooltip | `hoi_16mbs` |
-| 小号说明文字 | `hoi_18b`、`Main_14`、`ToolTip_Font` |
-| 卡片标题、按钮 | `hoi_18mbs`、`hoi_20bs`、`hoi_22tech` |
-| 分区标题 | `hoi_24header`、`hoi_30header` |
-| 页面大标题 | `hoi_36header`、`nsb_hoi_36header` |
-
-`hoi_20bs` 是科技卡（203×84）的常用名，中文可用；
-`hoi_22tech` 是原版科技页大字，中文可用。
-
-## 3. 体检脚本
-
-```bash
-python scripts/font_audit.py "D:/mods/MyMod"
-python scripts/font_audit.py "D:/mods/MyMod" --game "E:/Steam/steamapps/common/Hearts of Iron IV"
-python scripts/font_audit.py "D:/mods/MyMod" --list-supported   # 只看名单
-python scripts/font_audit.py "D:/mods/MyMod" --json font.json   # 机器可读
-```
-
-它读游戏的 `core_chinese.gfx` 取真实名单（取不到时用内置 37 个兜底），
-扫描 Mod 的 `interface/**/*.gui` 与 `gfx/**/*.gui` 里所有 `font = "..."`，
-列出**没有中文分片**的名字并给出行号。退出码 1 表示有问题，可直接进 CI。
-
-> 只扫 `.gui`。`common/` 下的脚本、`.txt`、`.yml` 里不写字体名。
-
-## 4. 自建字体（可选）
-
-想让一个**新名字**（比如 `my_ui_font`）支持中文，需要：
-
-1. 准备含 CJK 的 `.fnt` + 对应 `.dds` 图集（可用 BMFont / Hiero 生成）；
-2. 在 `interface/NS_fonts.gfx` 写自己的 `bitmapfont_override`：
-
-```pdx
-bitmapfont_override = {
-    name = "my_ui_font"
-    fontfiles = {
-        "gfx/fonts/my_ui_font.fnt"
-        "gfx/fonts/chinese/my_ui_font_0.fnt"
-    }
-    languages = { "l_simp_chinese" }
-}
-```
-
-3. 确认没有别的 mod 也覆盖同名 `interface/core_chinese.gfx`（同名文件整体替换，
-   后加载的赢；两个字体 mod 同时启用时，只有一个的名单生效）。
-
-**不要**只复制 `.fnt` 改个名字：没有 `bitmapfont_override` 就不会进中文替换流程。
-
-## 5. 第三方字体 mod 的真实作用
-
-以工坊 `2977114459`（官方中文 52 字体替换）为例：它替换 **19 个字体名**的 fnt/dds，
-并**同时提供自己的 `interface/core_chinese.gfx`**。也就是说它改变的是
-「这些名字对应的字形长得什么样」，不改变「哪些名字有中文」这件事。
-
-推论：
-- 装了字体 mod，`hoi_14mbs` 依然没有中文（它不在任何一方的 override 名单里）；
-- 两个字体 mod 同时开，`core_chinese.gfx` 互相整体替换，**只有一个生效**，
-  某些名字可能因此失去分片 → 表现为「装完字体 mod 反而更多问号」。
-
-## 6. 排查顺序（`????` 专用）
-
-1. 同一份 yml 里有没有**任意一个 key 能显示中文**？
-   - 能 → 文件加载正常，问题在字体名，不是 key/编码。
-   - 不能 → 先查 BOM 与根键（`l_simp_chinese:` 与目录 `simp_chinese` 对应）。
-2. 看该控件的 `font =`，对照 §2 名单。
-3. 跑 `font_audit.py`，一次性看全 Mod。
-4. 才轮到怀疑本地化被别的 mod 覆盖、语言设置、`replace_path`。
-
-## 7. 顺带：本地化多行必须转义
-
-`.yml` 的 `"..."` 内不能有裸换行，否则**整份文件**失效（表现为大面积 key 名/问号），
-和字体问题是两种不同的病，但症状很像：
-
-```python
-def loc_escape(s: str) -> str:
-    return s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
-```
-
-`hoi4_lint.py` 会查 BOM / 根键 / 重复 key，但**不查裸换行**，需要自己保证。
-
-## 8. 验收清单
-
-- [ ] `font_audit.py` 退出码 0；
-- [ ] 页面标题、卡片名、tooltip、按钮四种字号各抽查一处中文；
-- [ ] 没有为了「让中文显示」去改 `core_chinese.gfx`（除非确实在自建字体）；
-- [ ] 中文多行描述已 `loc_escape`，`hoi4_lint.py` 0 error。
+遇到问号或方框，先核对本地化键、语言、文件编码与 BOM，再查所用控件、字体链及具体字符。若有效定义与检查结果不符，复查同路径文件、其他模组和覆盖顺序。最后用实际界面缩放、长文本与中英文混排确认。

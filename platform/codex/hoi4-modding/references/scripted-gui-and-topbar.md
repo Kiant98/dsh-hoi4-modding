@@ -27,16 +27,16 @@ scripted_gui = {
         effects = {
             close_button_click = {
                 clr_country_flag = NS_open
-                dirty = ui_NS
+                add_to_variable = { var = ui_NS value = 1 }
             }
         }
     }
 }
 ```
 
-## 2. 窗口类型：只能用 containerWindowType
+## 2. 确认脚本与窗口容器绑定
 
-scripted GUI 的 `window_name` 必须是 **`containerWindowType`**，不能是顶层 `windowType`。
+1.20.2.1 中核对的 20 个脚本窗口名都能在原版 `interface/` 下找到同名 `containerWindowType`。生成新窗口优先使用这个结构。
 写错时常见报错：
 
 ```text
@@ -55,7 +55,7 @@ containerWindowType = {
 }
 ```
 
-- `size` 的百分比必须写成 **`100%%`**（GUI 语法转义），写 `100%` 会被解析坏。
+- 原版 `interface/advisorroleselectionview.gui` 使用 `100%`，`interface/acesview.gui` 使用 `100%%`。跟随同类型父容器的现有写法，避免全局替换。对照实际尺寸、裁剪和点击热区。
 - 子控件用 `containerWindowType`/`buttonType`/`iconType`/`instantTextBoxType`；**不要**在 scripted GUI 窗口下塞 `windowType`。
 - `position` 可以是固定值或屏幕相对；`parent_window_token = top_bar` 时 0,0 覆盖全屏，`production_tab` 只覆盖生产页半屏。
 
@@ -79,7 +79,7 @@ scripted_gui = {
         window_name = "NS_buttons_window"
         parent_window_token = top_bar
         effects = {
-            NS_open_click = { set_country_flag = NS_open } # 必须正好是按钮名 + _click
+            NS_open_click = { set_country_flag = NS_open add_to_variable = { var = ui_NS value = 1 } } # 必须正好是按钮名 + _click
         }
     }
 }
@@ -125,19 +125,11 @@ nukes 970 -> 1030
 
 不要直接拉伸整张 2346×87 底图：顶部信息条、左右圆角和斜边都会变形。
 
-## 5. 原生窗口自动关闭：scripted GUI 做不到
+## 5. 原生窗口和脚本窗口的关系
 
-用户常要求“打开军械部门时，其他部门窗口自动关闭”。这属于**原生窗口管理器**行为：
+先区分关闭原生页面、隐藏脚本容器和遮罩覆盖。原生页面有自身的管理逻辑，脚本窗口通常由上下文、父容器和 `visible` 条件控制。1.20.2.1 的原版触发器和钩子文档未查到通用的 `is_window_open` 或 `on_window_open`。如需关闭相关面板，先在目标上下文试验父窗口联动、关闭按钮和 ESC，再决定是否有必要覆盖原生窗口。
 
-- 军官团、情报机构、生产页等是引擎原生窗口；互相打开时会自动关闭同组窗口。
-- scripted GUI 窗口不是原生窗口，没有 `is_window_open` 触发器，也没有“窗口打开”on_action。
-- 因此 scripted GUI **无法监听其他窗口打开并自动关闭自己**；只能：
-  - 手动关闭按钮/ESC；
-  - 或改用原生窗口（但 mod 不能新增原生窗口类型）。
-
-同理，复制 `countryofficercorpview.gui` 只能得到 `Placeholder` 外壳；顾问、司令官、精神、特种部队由引擎按
-原生窗口名动态填充，不会因为复制 GUI 就出现。要做独立部门必须在 scripted GUI 里自建数组、dynamic_lists 和
-click effects，这是“重建”，不是“复制”。
+复制 `countryofficercorpview.gui` 的结构不保证引擎会填充新窗口的顾问和司令官。需要独立列表时，逐项核对数据数组、容器与点击效果。保留未修改原版情况下的测试记录。
 
 ## 6. 遮罩/全屏的取舍
 
@@ -150,23 +142,9 @@ click effects，这是“重建”，不是“复制”。
 
 如果用户要求“打开后生产页消失”，优先做 **top_bar 全屏页面**，不要把 windowType 当全屏子窗。
 
-## 7. 中文字体：`????` 的根因不是「字体 mod 冲突」
+## 7. 中文字体与显示异常
 
-先记住结论：**汉字只存在于 `interface/core_chinese.gfx` 的 `bitmapfont_override`
-为某个字体名挂的 `gfx/fonts/chinese/<name>_Nof4` 分片里**；游戏全部 `.fnt` 自身 CJK 字形数为 0。
-所以：
-
-- 名字在 override 名单里（`hoi_16mbs`、`hoi_20bs`、`hoi_24header`、`hoi_36header`…）→ 中文正常；
-- 名字不在名单里（`hoi_14mbs`、`hoi_15mbs`）→ **必然 `????`**，装什么字体 mod 都没用。
-
-不要靠猜：直接跑体检。
-
-```bash
-python scripts/font_audit.py "D:/mods/MyMod"
-python scripts/font_audit.py "D:/mods/MyMod" --list-supported
-```
-
-完整机制、37 个安全字体名、自建字体写法见 **`fonts-and-cjk.md`**。
+先确认本地化编码和实际启用的字体包，再检查控件 `font` 或 `buttonFont`。同一字体名可以按语言覆盖，模组也可以替换字体文件。用 `python scripts/font_audit.py "$Mod" --sample "中文示例"` 核实文件里的字形与度量，最后在实际分辨率测试换行和裁切。详见[字体检查](fonts-and-cjk.md)。
 
 ## 8. 本地化多行：必须转义换行
 
@@ -184,11 +162,11 @@ NS_TECH_TOOLTIP:0 "第一行
 第二行"
 ```
 
-整份 yml 会因引号不闭合而失效，表现是页面大面积 key/问号；`hoi4_lint` 的 BOM 检查不校验这个语义。
+未闭合引号可能影响后续键的加载。检查 `loc.quote`、游戏日志和实际文本，换行写成 `\n`。
 
-## 9. 字段全表与合法 token（1.19）
+## 9. 历史字段示例（1.19）
 
-`common/scripted_guis/_documentation.md`（Kaiserreich 自带）是官方字段的权威副本，比 wiki 全。
+先查本机 `common/scripted_guis/_documentation.md`。下面列出旧版案例中的字段，需用现用原版脚本校正。
 
 ```pdx
 scripted_gui = {
@@ -196,8 +174,8 @@ scripted_gui = {
         context_type = player_context
         window_name = "NS_panel_window"
         parent_window_token = top_bar
-        parent_window_name = "other_container"   # 挂另一个 GUI 容器
-        parent_scripted_gui = "NS_other"         # 挂另一个 scripted GUI
+        # 可选挂载方式见下文，按当前容器选一种
+        # parent_scripted_gui = "NS_other"
         map_mode = ...                           # 只在特定地图模式显示
         dirty = ui_NS
         visible = { has_country_flag = NS_open }
@@ -213,12 +191,12 @@ scripted_gui = {
         }
         properties = { image = ... frame = ... x = ... y = ... }
         dynamic_lists = { ... }
-        ai_enabled = no
+        ai_enabled = { always = no }
     }
 }
 ```
 
-合法 `parent_window_token` 全表：
+1.20.2.1 的 `_documentation.md` 列出以下 `parent_window_token` 候选。按窗口上下文选用。文档还列出 `parent_window_window` 作为按容器名搜索的尝试，并提示可能无效。先检查同类原版实例和实际挂载，再决定是否使用。
 
 ```
 top_bar  decision_tab  technology_tab  trade_tab  construction_tab  production_tab
@@ -231,8 +209,7 @@ tech_land_doctrine_folder  tech_naval_folder  tech_naval_doctrine_folder
 tech_air_techs_folder  tech_air_doctrine_folder  tech_electronics_folder  tech_industry_folder
 ```
 
-> 拼错不报错，只是面板不出现。Rt56 里就有 `parent_window_token = topbar`（少下划线），别抄。
-> `tech_*_folder` 这组 token 目前 23 个工坊 mod 里**没人用过**——想在单个科技页里塞自定义面板时可用。
+> 查不到面板时核对 token 的拼写、父窗口生命周期、可见条件和容器名。历史调查未找到 `tech_*_folder` 的实测例子，仍需在目标科技页测试。
 
 ## 10. `dynamic_lists`：列表与点击
 
@@ -259,26 +236,24 @@ effects = {
 dynamic_lists = { list = { array = "topbar_menu@var:topbar_i" entry_container = "..." } }
 ```
 
-- 数组用 `add_to_array = { my_array = X }` 构建；列表本身不刷新，**改完数据要 bump `dirty`**。
+- 用 `add_to_array` 构建数组。若配置了 `dirty`，修改数据时同步改变它指向的刷新变量。
 - 模板里的子控件靠 `properties { icon = ... name = ... }` 绑定到数组元素字段。
-- `country_scope_entry_container` 用于「按国家而不是按玩家」渲染。
+- 数组存作用域对象且设置 `change_scope = yes` 时，按元素类型核对 `country_scope_entry_container` 或 `state_scope_entry_container`。国家列表见 `MTG_naval_treaty_scripted_gui.txt`，州列表见 `RAJ_GOE_partition_scripted_gui.txt`。两例还用脚本本地化选择容器，返回空名称的行会被过滤。
 
-## 11. 开合与刷新：三条硬事实
+## 11. 开合与刷新
 
-1. **`should_be_open` 不存在**（TNO/MD 全局零命中）。开合一律国家 flag/变量 + `visible`。
-2. **脚本窗口之间没有自动互斥**。要「开 A 关 B」，A 的 open effect 里必须
-   `clr_country_flag = B_open`。原生窗口之间的互斥由引擎管，脚本窗口没有。
-3. **`dirty` 不写 = 每 tick 重绘**。推荐：
+1. 用玩家标记或变量控制 `visible`，不要从其他模组是否使用某字段推定引擎是否支持。
+2. 多个自定义面板互斥时，优先共用一个选中项变量，或在切换时清除上一面板的标记。
+3. 原版说明称默认每 tick 更新。选择 `dirty` 后要在所有数据变化路径更新对应变量。
 
 ```pdx
 add_to_variable = { var = ui_NS value = 1 }   # 数据变了才 bump
 # scripted gui 里：dirty = ui_NS
 ```
 
-`dirty` 三种用法：`dirty = <player 变量>`（本国）、`dirty = ROOT`（整个根）、
-`dirty = global.<变量>`（所有国家，MD 顶栏用这种）。
+本机 `common/scripted_guis/MTG_naval_treaty_scripted_gui.txt` 的全局刷新变量适用于共享列表。只涉及一个国家时按实际上下文选择变量持有者。
 
-## 12. 想「像原生一样自动关闭」：只有一条路
+## 12. 需要原生页面联动时
 
 **覆盖原生窗口的 `.gui`，在它内部塞自己的内容。** 因为外壳是原生窗口，
 关闭/互斥由原生窗口管理器负责。
@@ -315,6 +290,6 @@ TNO 的三层 tab 做法：
 - [ ] `parent_window_token` 与 `size/position` 匹配（top_bar 全屏 / production_tab 半屏）；
 - [ ] 顶栏补块使用原版斜角，信息栏与 alerts 已右移；
 - [ ] 本地化 yml 有 BOM、无裸换行、无重复 key；
-- [ ] `font_audit.py` 退出码 0（字体名都有中文分片）；
+- [ ] 检查字体覆盖、度量警告和目标文字的实际显示；
 - [ ] `error.log` 无 `Failed to create containerWindowType`、无按钮找不到；
-- [ ] 明确告知用户：scripted GUI 不能自动关闭，除非改用原生窗口。
+- [ ] 在目标 UI 比例下测试互斥、ESC、切换国家和重读存档。区分真正关闭与遮罩覆盖。

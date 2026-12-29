@@ -33,7 +33,7 @@ tags={ "Gameplay" "Historical" }
 path="C:/Users/you/Documents/Paradox Interactive/Hearts of Iron IV/mod/MyMod"
 ```
 
-- `path` 用正斜杠、**纯 ASCII**；不要写 `thumbnail=`（正确是 `picture=`）。
+- `path` 推荐用正斜杠，跨平台分发优先选择简单路径；不要写 `thumbnail=`（正确是 `picture=`）。
 - 示例按 1.20 分支。读取 `launcher-settings.json` 的 `rawVersion` 再确定目标主次版本。
 
 ## 2. 本地化（最常出错）
@@ -154,7 +154,7 @@ focus_tree = {
 
 - 本地化：每个国策 `<id>` + `<id>_desc`。
 - `prerequisite` 块内多个 `focus` 是 OR，多个块之间是 AND。`prerequisite = { focus = A focus = B }` 再加 `prerequisite = { focus = C }` 表示 (A 或 B) 且 C。原版对照 `argentina.txt` 114、184、222。
-- `icon` 的可用态需要额外的 `GFX_..._shine` sprite，命名必须是原 sprite 名 + `_shine`。
+- `icon` 可以是单一名称或条件块。按分支核对 sprite 与默认图标，另查可用态的 `_shine` 注册和显示。参见[条件图标](validation.md)。
 - `available` 控制当前可用性，`bypass` 设置跳过条件，`allow_branch` 控制分支。
 
 ## 5. 事件（Event）
@@ -258,7 +258,7 @@ NS_home_front = {
 - 本地化：类别 `<category_id>`；决议 `<decision_id>` + `<decision_id>_desc`。
 - `allowed` 在开局或读档时筛选，`visible` 和 `available` 在相关界面刷新时评估。`complete_effect` 在选择普通决议时执行。对照 `common/decisions/_documentation.md` 和 `AST.txt`。
 - `icon` 不带 `GFX_` 前缀时找 `GFX_decision_<name>`（类别找 `GFX_decision_category_<name>`）。
-- 定向决议按目标选择 `targets`、`target_root_trigger`、`target_trigger`，核对 ROOT 与 FROM。
+- 州目标用 `state_target`。自有州用 `any_owned_state`，控制州用 `any_controlled_state`。`target_root_trigger` 先筛选行动国，`target_trigger` 中的 `FROM` 指候选州或国家。指定列表另查 `targets`。参见[作用域对照](scopes.md)。
 
 ## 7. 角色（Character）
 
@@ -551,26 +551,31 @@ spriteTypes = {
 控制台：`~`/`^`；`event ns.1`、`focus.autocomplete`、`debug_events`、`tag LUX`、`pp 500`、`observe`、`annex`、`dump_checksum`。
 
 日志：`C:\Users\<你>\Documents\Paradox Interactive\Hearts of Iron IV\logs\error.log`
-与同版本、同 DLC 的基线对比，先看新增错误的上下文，再按文件和 ID 过滤。
+另取同局的 `game.log`、`system.log`、`setup.log`。与同版本、同 DLC 的基线比较前，先确认实际模组和局次。查看[实测日志排查](runtime-logs.md)。
 
 对照表：
 
 | 关键字 | 原因 | 修法 |
 |---|---|---|
-| `Invalid Scope, supported: Country, provided: None` | scope 错 | 查 `Supported Scopes`；用 `GER = { }` 切 |
+| `Invalid Scope, supported: Country, provided: None` | 目标缺失或切换失败 | 向前查角色、组织、事件目标的查找错误，再核对具体需要的作用域 |
 | `Unknown effect-type` / `Unknown trigger-type` | 拼错/版本没有 | 查 `reference/effects.json` / `triggers.json` |
 | `Unknown modifier` | 修正名拼错 | 查 `reference/modifiers.json` |
 | `Unexpected token` | 括号/引号/字段错 | 跑 lint；`.mod` 用 `picture=` |
 | `Tried to get dynamic token` | 动态 key 未注册 | 改普通 key 或 `synchronized_dynamic_tokens` |
 | 图标空白/黑块 | GFX 未注册/贴图缺失/DDS 头错 | `dds_helper.py check`；sprite 放 `interface/` |
-| 中文方框 | 字体无中文 override | 换有中文覆盖的字体 |
+| `invalid event target` | 对象已失效或尚未保存 | 在访问处检查对象及保存、清除时机 |
+| `remove_dynamic_modifier` 找不到修正 | 重复移除、目标变更 | 先在同一作用域检查 `has_dynamic_modifier`，核对修正来源 |
+| `all entries in random_list have 0 chance` | 触发条件或倍率排空候选 | 分别确认各分支条件、权重和需要的后备行为 |
+| `No valid option for event` | 当前上下文中没有可选项 | 核对各选项触发器，测试边界状态 |
+| 中文方框 | 字形或字体链需要核实 | 读有效的 `.gfx` 和 `.fnt`，用样本文字复核 |
+| `lineHeight` / `base` | 同一字体链度量不同 | 对照首个字体的行高和基线，单独检查字形 |
 
 ## 15. 历史版本差异
 
 1.19.4 起的 AI、装备和 1.20 系列变化见[版本与 AI 指南](version-ai.md)。
 
 - **国策树**：`country` 块是打分，每国只加载一棵（最高分）；`default = yes` 只影响全 0 分时。
-- **学说**：`common/doctrines/` 重写为 folder → grand_doctrines → tracks → subdoctrines → mastery/reward；旧「四条树 + path」作废。
+- **学说**：`common/doctrines/` 重写为 folder → grand_doctrines → tracks → subdoctrines → rewards，核对 mastery；旧「四条树 + path」作废。
 - **地形**：定义在 `common/terrain/00_terrain.txt`（不是 `map/terrain.txt`）；`combat_width` 是绝对值。
 - **装备**：没有 `common/equipment/`，在 `common/units/equipment/`；坦克/飞机由底盘/机体 + `duplicate_archetypes` 派生，新底盘要注册 `interface/equipmentdesigner/` GUI。
 - **补给区**：`map/supplyareas/` 基本自动生成，不要按旧教程每区一文件。
