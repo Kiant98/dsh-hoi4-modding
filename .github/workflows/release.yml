@@ -26,9 +26,15 @@ jobs:
           find . -type d -name __pycache__ -prune -exec rm -rf {} +
           find . -name '*.pyc' -delete
           node -e "const p=require('./package.json');const t=process.env.GITHUB_REF_NAME.replace(/^v/,'');if(p.version!==t){console.error('tag='+t+' package='+p.version);process.exit(1)}"
-          npm pack --dry-run
+          python -B -m unittest discover -s tests
+          python -B -m unittest discover -s platform/codex/hoi4-modding/tests
+          python -B mcp-server/selftest.py
+          archive=$(npm pack --silent --pack-destination "$RUNNER_TEMP")
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          node tests/bundle-smoke.mjs "$RUNNER_TEMP/package"
+          echo "ARCHIVE=$RUNNER_TEMP/$archive" >> "$GITHUB_ENV"
       # npm Trusted Publishing (OIDC): no NODE_AUTH_TOKEN / repository secret needed.
       # Requires this repo + workflow to be registered as a trusted publisher on
       # npmjs.com -> package "dsh-hoi4-modding" -> Settings -> Trusted Publisher.
       - name: Publish to npm
-        run: npm publish --provenance --access public
+        run: npm publish "$ARCHIVE" --provenance --access public

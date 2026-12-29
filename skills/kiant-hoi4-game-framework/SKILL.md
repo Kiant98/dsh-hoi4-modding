@@ -9,6 +9,8 @@ description: HOI4 游戏框架层：defines 覆盖、on_actions 钩子、game ru
 
 这里放的是"改引擎行为"而不是"加内容"的东西。风险比加国策高一个量级——影响面是全游戏的。
 
+改动州或地图时，用 `kiant_hoi4_audit_mod` 传入 `checks=["map"]`、`game_dir` 和模组目录。先检查 `unchecked`，随后核对省份编号、州归属、战略区域和相邻关系。需要位图核对时加 `bitmap=true` 并安装 Pillow。涉及 Lua 常量则选 `scripts`，静态检查不会执行 Lua。
+
 ## defines：改数值常数
 
 `common/defines/*.lua`：

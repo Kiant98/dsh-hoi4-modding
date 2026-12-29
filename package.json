@@ -1,7 +1,7 @@
 {
   "name": "dsh-hoi4-modding",
-  "version": "3.4.0",
-  "description": "HOI4（钢铁雄心4）模组开发工具包（DSH 组合包）：1 个模组工程师 agent、15 个技能、20 个 MCP 工具，配 163 篇参考库与以原版 1.19.4.2 为参照的知识库。装进 DeepSeek Harness 后自动注册 15 个技能并在本地挂载 20 个工具；纯 Python 标准库零依赖；离线预览可内联本机游戏里的 DDS 图标与事件图，事件窗按游戏 .gui 的真实版面排版，改盘即刷新。支持按目标版本生成与校验，已用 1.20.2.1 文件静态核对。",
+  "version": "3.5.0",
+  "description": "钢铁雄心4（HOI4）模组开发工具包。为 DeepSeek Harness 注册 15 个技能和 22 个 MCP 工具，配套模组工程师 agent 和 163 篇参考文档。支持按目标版本生成与校验模组、离线预览、对比测试日志、查询本机脚本用例，检查依赖覆盖、地图与字体。",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -64,14 +64,14 @@
     }
   },
   "engines": {
-    "dsh": ">=0.2.0 <0.3.0",
+    "dsh": ">=0.2.0 <0.3.0 || >=0.4.0-rc.1 <0.5.0-0",
     "node": "^22.19.0 || >=24.0.0"
   },
   "publishConfig": {
     "access": "public"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-mcp-client": ">=0.0.1-rc.1 <0.1.0 || >=0.1.0-rc.1 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0"
+    "@deepseek-ai/dsh-mcp-client": ">=0.0.1-rc.1 <0.1.0 || >=0.1.0-rc.1 <0.2.0-0 || >=0.2.0-rc.1 <0.3.0-0 || >=0.4.0-rc.1 <0.5.0-0"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-mcp-client": {

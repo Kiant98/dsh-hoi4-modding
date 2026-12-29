@@ -10,13 +10,23 @@
 
 <p align="center"><i><code>kiant_hoi4_preview</code> 用 <code>examples/sample_mod</code> 生成的自包含 HTML：不开游戏，国策树的真实形状、坐标重叠、接错的图标和缺失文本都在这里。</i></p>
 
-钢铁雄心4 的模组开发工具包。一个模组工程师 agent、15 个技能、20 个 MCP 工具，外加一套拿原版游戏当参照物的知识库。
+钢铁雄心4 的模组开发工具包。一个模组工程师 agent、15 个技能、22 个 MCP 工具，外加一套拿原版游戏当参照物的知识库。
 
 GitHub 源码可按本机版本生成和校验模组，已用 HOI4 1.20.2.1 原版文件做静态核对。历史案例保留各自的验证版本。MCP 核心仅需 Python 标准库。
 
-**Codex 用户**可单独安装 [hoi4-modding](platform/codex/hoi4-modding/INSTALL.md)，也可查阅[版本变化与 AI 策略](platform/codex/hoi4-modding/references/version-ai.md)。本次修订在 GitHub 源码中提供，已发布的 npm 3.4.0 保持原样。
+**Codex 用户**可单独安装 [hoi4-modding](platform/codex/hoi4-modding/INSTALL.md)，也可查阅[版本变化与 AI 策略](platform/codex/hoi4-modding/references/version-ai.md)。完整工具包含独立技能 v1.6.0，单独安装时保留它自己的版本号。
 
-> 当前版本 **3.4.0**（2026-11-13）。GitHub：[Kiant98/dsh-hoi4-modding](https://github.com/Kiant98/dsh-hoi4-modding) ｜ npm：[dsh-hoi4-modding](https://www.npmjs.com/package/dsh-hoi4-modding)
+> 当前版本 **3.5.0**（2026-12-29）。GitHub：[Kiant98/dsh-hoi4-modding](https://github.com/Kiant98/dsh-hoi4-modding) ｜ npm：[dsh-hoi4-modding](https://www.npmjs.com/package/dsh-hoi4-modding)
+
+**[下载 DSH 完整工具包 v3.5.0](https://github.com/Kiant98/dsh-hoi4-modding/releases/download/v3.5.0/dsh-hoi4-modding-3.5.0.zip)** · [发布说明](https://github.com/Kiant98/dsh-hoi4-modding/releases/tag/v3.5.0)
+
+### 3.5.0 新增的诊断功能
+
+- 用 `kiant_hoi4_analyze_error_log` 比较两轮 `error.log`，传入同轮 `game_log_path` 关联运行记录。低频新增错误单列在 `details.new_groups`。
+- 用 `kiant_hoi4_audit_mod` 选择脚本、地图和字体检查。依赖目录按优先级从低到高排列。脚本需要比对原版时，提供 `game_dir` 并启用 `vanilla_index`。
+- 用 `kiant_hoi4_script_lookup` 查询本机游戏文档和原版脚本行号，无需预建索引。
+
+[参数与示例](mcp-server/README.md) · 推荐 Python 3.10+。省份位图颜色检查另需 Pillow。
 
 ## 能做什么：三段真实输出
 
@@ -259,7 +269,7 @@ kiant_hoi4_plan action=status   → 进度、下一步、依赖是否满足
 设置 → 插件 → 搜索 `dsh-hoi4-modding` → 安装（已装过就点更新到最新版），然后重开会话。装好后：
 
 - 15 个技能自动出现在技能列表，按需触发，不用手动拷贝 `SKILL.md`；
-- 20 个工具自动挂载为 `mcp__kiant_hoi4_modkit__kiant_hoi4_*`，由包内 `lib/index.js` 用本机 `python` 起 `mcp-server/server.py`（stdio）；
+- 22 个工具自动挂载为 `mcp__kiant_hoi4_modkit__kiant_hoi4_*`，由包内 `lib/index.js` 用本机 `python` 起 `mcp-server/server.py`（stdio）；
 - 首次加载会探测 `python`/`python3`（需要 3.9+，零第三方依赖）。要指定解释器，把插件配置设成 `{"python": "C:/path/to/python.exe"}`；不想挂工具就设 `{"mcp": false}`。
 
 ```bash
@@ -267,8 +277,8 @@ kiant_hoi4_plan action=status   → 进度、下一步、依赖是否满足
 git clone https://github.com/Kiant98/dsh-hoi4-modding.git dsh-hoi4-modding
 cd dsh-hoi4-modding
 
-# 方式三：下载 Release 附件 dsh-hoi4-modding-3.4.0.zip
-unzip dsh-hoi4-modding-3.4.0.zip -d dsh-hoi4-modding
+# 方式三：下载 Release 附件 dsh-hoi4-modding-3.5.0.zip
+unzip dsh-hoi4-modding-3.5.0.zip -d dsh-hoi4-modding
 cd dsh-hoi4-modding
 
 # 方式四：从 npm 安装（3.1.0 起）
@@ -281,7 +291,7 @@ npm 全局安装（npm i -g dsh-hoi4-modding）后，工具包在 npm 全局 nod
 装好后先确认能跑：
 
 ```bash
-python mcp-server/server.py --list                      # 看 20 个工具
+python mcp-server/server.py --list                      # 看 22 个工具
 python mcp-server/server.py --call kiant_hoi4_kb_stats '{}'   # 看知识库状态
 ```
 
@@ -435,7 +445,9 @@ agent → kiant_hoi4_kb_lookup kind=focus           看原版国策树结构
 | `kiant_hoi4_fix_localisation` | 补 BOM、GBK→UTF-8 |
 | `kiant_hoi4_find_duplicate_ids` | 查重复定义 |
 | `kiant_hoi4_parse_script` | Clausewitz → JSON，支持下钻 |
-| `kiant_hoi4_analyze_error_log` | 日志聚类分类 |
+| `kiant_hoi4_analyze_error_log` | 日志聚类、基线对比和运行期时间匹配 |
+| `kiant_hoi4_audit_mod` | 脚本依赖、地图与字体专项检查 |
+| `kiant_hoi4_script_lookup` | 按标识符查询原版文档和脚本用例 |
 | `kiant_hoi4_error_book` | 按症状查错题本（24 条实证踩坑） |
 | `kiant_hoi4_solutions` | 查方案库（10 条，按验证状态标记） |
 | `kiant_hoi4_list_overrides` | 覆盖范围比对 |
@@ -484,8 +496,9 @@ dsh-hoi4-modding/
 ├── PUBLISHING-LIBRARY.md    作者侧：本地与资料库怎么保持一致（本地优先/格式一致/旧版归档）
 ├── agents/kiant-hoi4-modder.md    全生命周期 agent 定义
 ├── skills/                  15 个技能，各一个文件夹
-├── mcp-server/              零依赖 Python，14 个模块
-│   ├── server.py            20 个工具 + MCP 协议
+├── mcp-server/              零依赖 Python，15 个模块
+│   ├── server.py            22 个工具 + MCP 协议
+│   ├── diagnostics.py       日志、脚本、地图和字体检查入口
 │   ├── checks.py            结构校验
 │   ├── kb.py                知识库索引与两级检索
 │   ├── cw.py                Clausewitz 解析器（地基）
@@ -522,7 +535,7 @@ dsh-hoi4-modding/
 
 ### 哪些工具只读，哪些会写
 
-20 个工具里 13 个只读。会写盘的那几个，写哪里写在明面上：
+22 个工具里 15 个只读。会写盘的那几个，写哪里写在明面上：
 
 | 工具 | 写盘 | 写在哪 |
 |---|---|---|
@@ -532,6 +545,7 @@ dsh-hoi4-modding/
 | `kiant_hoi4_find_duplicate_ids` | — | 只读 |
 | `kiant_hoi4_parse_script` | — | 只读 |
 | `kiant_hoi4_analyze_error_log` | — | 只读 |
+| `kiant_hoi4_audit_mod` / `kiant_hoi4_script_lookup` | — | 只读 |
 | `kiant_hoi4_list_overrides` | — | 只读 |
 | `kiant_hoi4_kb_search` / `lookup` / `symbol` / `stats` | — | 只读 |
 | `kiant_hoi4_error_book` / `solutions` | — | 只读，每次现读 md 文件，不依赖已建索引 |
@@ -561,7 +575,7 @@ dsh-hoi4-modding/
 
 effect/trigger 名能查但不自动报。名字表从游戏 `documentation/` 抽出来了（553 + 596 条），`kiant_hoi4_kb_symbol name=xxx` 一条命令能确认存在性与支持的作用域。但不做成自动扫描，因为判断「这个键是 effect 调用还是结构字段」需要完整语义表，猜错就会刷出几万条假阳性。宁可让 agent 主动查。
 
-军事、地图、字体只做浅检查。校验器能查「引用的文件存不存在」，查不出「字段填得对不对」。这些域的字段清单在 `references/03_military`、`04_world`、`05_presentation`。
+州与省份归属、字形覆盖等可做静态核对。实际寻路、字体渲染和作战效果仍需在游戏中复测。
 
 ## 开发状态
 

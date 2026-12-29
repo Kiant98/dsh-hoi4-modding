@@ -5,6 +5,8 @@ description: HOI4 三维模型与实体：.mesh/.asset 关系、entity 定义、
 
 # 模型与实体
 
+排查资源冲突时先用 `kiant_hoi4_list_overrides` 核对模型与材质的相对路径，再用 `kiant_hoi4_script_lookup` 在 `gfx/entities` 查实体名的原版用例。脚本能定位引用，骨骼、蒙皮和实际动画仍需在游戏中验证。
+
 ## 三层结构
 
 ```

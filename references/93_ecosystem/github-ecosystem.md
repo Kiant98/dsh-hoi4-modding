@@ -35,7 +35,6 @@ source: github.com 检索（gh api search/repositories），星数/语言/活跃
 
 | 项目 | 星 | 说明 |
 |---|---|---|
-| [czxieddan/RHoiScribe](https://github.com/czxieddan/RHoiScribe) | 27 | **Rust 本地 MCP 服务器 + SKILL**；自述要解决的痛点与本插件逐条同源（重复搜索/过时假设/不安全路径/loc 编码/"看着对进游戏不加载"）——最直接的同类，值得解剖对照 |
 | Fostanico/hoi4-ai-modding-skills | 12 | Agent skills + Mod Doctor 诊断/回归 |
 | cyberlieflife/hoi4-modding | 4 | Claude Code/Codex 的 skill pack |
 | npc-han/hoi4-skills | 1 | 钢4 MOD 技能体系（中文） |
@@ -87,8 +86,6 @@ loc 命令校验）要加快，护城河在知识不在接口。
 
 1. **校验对齐 CWTools 的文档全家桶**（已做：`DOC_KINDS` 扩展，+433 符号）；
    loc 命令表与 links 表待第二轮。
-2. **观察 RHoiScribe 与 UC 的 MCP 工具面**：他们的「200+ 工具」走广度路线
-   （编辑器操作暴露成 MCP）；我们的 20 个工具走深度路线（校验/知识）。
-   差异成立，但 RHoiScribe 的「防重复搜索/防过时假设」提示词设计值得读。
+2. **比较工具的使用场景**。编辑器操作可参考 UC，静态检查和版本溯源可按工具包的 MCP 接口逐项验证。
 3. **生态关系写进文档**：fork/启发关系图已在本文件 A 类，后续版本调研
    直接增补，不再从头检索。

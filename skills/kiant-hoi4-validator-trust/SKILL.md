@@ -9,6 +9,8 @@ description: 判断校验器报的错可不可信。适用于满屏红字不知�
 
 先记住一句：**全绿不代表没问题，满屏红也不代表都是你的问题。**
 
+`kiant_hoi4_audit_mod` 的 `omitted` 表示明细因条数限制被截断，`unchecked` 表示缺少检查依据。`scripts.vanilla_references=false` 时外部引用尚未全面核对，提供 `game_dir` 并开启 `vanilla_index` 才会在内存建索引。
+
 ## 一、先分清三种情况
 
 拿到一屏报错，别急着逐条改。先做个分类：
