@@ -19,7 +19,7 @@
 | `validators.py` | 1242 | 10 个按类型校验器。**遍历列表块一律用 `cw.entries()`**，不要用 `stmts()`（裸 token 会整块静默跳过） | 中 |
 | `diagnostics.py` | 163 | 日志与专项诊断，复用随包脚本 | 中 |
 | `server.py` | 1178 | MCP 协议 + 22 个工具注册。工具 schema 与文档数字受自检盯防 | 中 |
-| `selftest.py` | 2303 | 369 项断言。**文档数字一致性也在里面**（篇数/行数/条数漂移会被抓） | 低 |
+| `selftest.py` | 2306 | 369 项断言。**文档数字一致性也在里面**（篇数/行数/条数漂移会被抓） | 低 |
 | `scaffolder/preview/gui/assets/planner/remote/playbook` | ~2700 | 生成/预览（含事件窗几何）/贴图管线/计划/远端同步/错题本检索 | 低-中 |
 | `tools/` 5 个脚本 | — | dds 体积校验（块数必须 `(w+3)//4` 向上取整）/ lint / survey / mutate / watch（改盘即刷新） | 低 |
 | `lib/index.js` | ~230 | DSH 入口：`ctx.skills.registerProvider` 注册 15 个技能；探测 python 后用内置 mcp-client 挂 `mcp-server/server.py`。**改了它要实际装一次插件验证** | 中 |
@@ -73,9 +73,7 @@ python ../_verify_library.py              # 双向核对：必须「完全一致
 **待办（按优先级）**：
 
 1. 发布前对齐 `package.json`、`plugin.json` 和更新日志。先验证 master，再推送 `vX.Y.Z` 标签，发布工作流会对打包结果执行注册和协议测试，通过后使用 OIDC 发布到 npm。核对 npm 版本、GitHub Release 附件及 DSH 加载结果。
-2. **未修 bug 六条**（见交付说明 §六，最值得先修的两个）：
-   - `kb.py` `errors="replace"` 把 GBK 文件变 U+FFFD 且增量永不重试 → 建议回退解码链（utf-8-sig → cp1252 → gbk）并统计替换字符数
-   - `remote.py` pull 先删旧缓存后校验 → 改 stage-then-switch
+2. 知识库同步失败时保留原缓存。切换镜像需验证路径存在、解包内容和缓存状态。
 3. **可选增强**：wiki 知识落成校验规则（`set_popularities` 合计 100、`set_capital` 块语法、news_event 缺 `major`）；校验器去重 os.walk（现在全树扫 8 次）
 
 ## 六、30 秒上手检查

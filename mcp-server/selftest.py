@@ -1102,6 +1102,7 @@ def test_remote() -> None:
             tf.add(pack, arcname="repo-main")
 
         cfg = {
+            "repo": "fixture/notes",  # keep cache identity stable when the mirror goes offline
             "mirror": tar_path,
             "manifest": os.path.join(repo, "manifest.json"),
             "paths": ["knowledge/notes", "references"],
@@ -1123,7 +1124,9 @@ def test_remote() -> None:
         # 断网：mirror 指向不存在的路径，应报错但保留缓存
         bad = dict(cfg, mirror=os.path.join(tmp, "nope.tar.gz"))
         fail = remote.pull(bad, force=True)
-        ok("下载失败时不抛异常而是返回错误", fail.get("ok") is False and "error" in fail, str(fail)[:120])
+        ok("下载失败时不抛异常而是返回错误",
+           fail.get("ok") is False and "error" in fail and fail.get("used_cache") is True
+           and fail.get("cached_version") == st2["local_version"], str(fail)[:120])
 
         # paths 配错：报错，但旧缓存必须原封不动（stage-then-switch）。
         # 之前直接 rmtree(dest) 再复制，copied==0 报错返回时缓存已经没了，

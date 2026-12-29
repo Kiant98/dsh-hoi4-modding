@@ -165,17 +165,18 @@ def pull(cfg: dict[str, Any] | None = None, force: bool = False) -> dict[str, An
     try:
         if url.startswith("file://"):
             blob = open(url[7:], "rb").read()
-        elif os.path.isfile(url):
-            blob = open(url, "rb").read()
+        elif os.path.isabs(url) or os.path.isfile(url):
+            with open(url, "rb") as fh:
+                blob = fh.read()
         else:
             blob = _get(url, timeout=max(TIMEOUT, 60))
-    except (urllib.error.URLError, OSError) as exc:
+    except (urllib.error.URLError, OSError, ValueError) as exc:
         shutil.rmtree(tmp, ignore_errors=True)
         state = read_state(cfg)
         if state:
-            hint = "网络不可用。本地缓存仍在（版本 %s），检索继续用它，但内容可能是旧的。" % state.get("version")
+            hint = "无法读取知识库镜像。本地缓存仍在（版本 %s），检索继续用它，但内容可能是旧的。" % state.get("version")
         else:
-            hint = "网络不可用，而且本地还没有任何缓存。检索会只剩原版索引；恢复网络后重跑一次 pull。"
+            hint = "无法读取知识库镜像，本地还没有缓存。检索仅使用原版索引，检查镜像路径或网络后再执行 pull。"
         return {
             "ok": False,
             "error": f"下载失败：{type(exc).__name__}: {exc}",
