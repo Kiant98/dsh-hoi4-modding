@@ -45,20 +45,22 @@ def _safe(name: str, fallback: str) -> str:
     return cleaned or fallback
 
 
-def build_mod_skeleton(mod_path: str, display_name: str, tag: str, version: str) -> dict[str, bytes]:
+def build_mod_skeleton(mod_path: str, display_name: str, tag: str, version: str, target_version: str = "") -> dict[str, bytes]:
+    import kb
+    family = kb.game_family(target=target_version) or "1.20"
     mod_id = os.path.basename(os.path.normpath(mod_path))
     outer = (
         f'version="{version}"\n'
         f"tags={{\n\t\"Gameplay\"\n}}\n"
         f'name="{display_name}"\n'
-        f'supported_version="1.19.*"\n'
+        f'supported_version="{family}.*"\n'
         f'path="mod/{mod_id}"\n'
     )
     inner = (
         f'version="{version}"\n'
         f"tags={{\n\t\"Gameplay\"\n}}\n"
         f'name="{display_name}"\n'
-        f'supported_version="1.19.*"\n'
+        f'supported_version="{family}.*"\n'
     )
     loc = (
         f"l_english:\n"
@@ -197,17 +199,6 @@ def gen_decision(tag: str, name: str) -> tuple[str, list[str]]:
     cat = f"{tag}_decisions"
     did = f"{tag}_{name}"
     body = f"""{cat} = {{
-\ticon = GFX_decision_generic_political_rally
-\tallowed = {{
-\t\talways = yes
-\t}}
-\tvisible = {{
-\t\talways = yes
-\t}}
-\tavailable = {{
-\t\talways = yes
-\t}}
-
 \t{did} = {{
 \t\ticon = GFX_decision_generic_political_rally
 \t\tcost = 50
@@ -351,6 +342,7 @@ def scaffold(
     force: bool = False,
     display_name: str = "",
     version: str = "0.1.0",
+    target_version: str = "",
 ) -> dict[str, Any]:
     mod_path = os.path.abspath(mod_path)
     tag = _safe(tag, "TAG").upper()
@@ -360,12 +352,18 @@ def scaffold(
     writes: dict[str, bytes] = {}
 
     if kind == "mod":
+        import kb
+        detected = kb.game_family(target=target_version)
         for d in MOD_DIRS:
             os.makedirs(os.path.join(mod_path, d), exist_ok=True)
         writes.update(
-            build_mod_skeleton(mod_path, display_name or os.path.basename(mod_path), tag, version)
+            build_mod_skeleton(mod_path, display_name or os.path.basename(mod_path), tag, version, detected or "1.20")
         )
-        return _commit(mod_path, writes, force)
+        result = _commit(mod_path, writes, force)
+        result["target_version"] = detected or "unknown"
+        if not detected:
+            result["warning"] = "未探测到游戏，使用 1.20.* 示例，请核实目标版本"
+        return result
 
     if not os.path.isdir(mod_path):
         raise FileNotFoundError(f"mod 文件夹不存在：{mod_path}（先用 kind=\"mod\" 生成骨架）")
@@ -425,6 +423,11 @@ def scaffold(
         filename = f"{tag.lower()}_{name}.txt"
     elif kind == "decision":
         content, loc_keys = gen_decision(tag, name)
+        category = os.path.join(mod_path, folder, "categories", f"{tag.lower()}_decisions.txt")
+        if not os.path.exists(category):
+            writes[category] = f"{tag}_decisions = {{ allowed = {{ original_tag = {tag} }} }}\n".encode("utf-8")
+        else:
+            loc_keys = loc_keys[2:]
         filename = f"{tag.lower()}_{name}.txt"
     elif kind == "idea":
         content, loc_keys = gen_idea(tag, name)

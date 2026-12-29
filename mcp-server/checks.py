@@ -180,7 +180,7 @@ def rel(mod_path: str, path: str) -> str:
 # Descriptor checks
 # --------------------------------------------------------------------------- #
 
-def check_descriptor(mod_path: str, descriptor_path: str, notes: list[dict]) -> dict:
+def check_descriptor(mod_path: str, descriptor_path: str, notes: list[dict], family="") -> dict:
     issues: list[dict] = []
     info: dict[str, Any] = {"mod_folder": mod_path, "descriptor": None, "keys": {}}
 
@@ -295,12 +295,12 @@ def check_descriptor(mod_path: str, descriptor_path: str, notes: list[dict]) -> 
                     '"1.19.x" 也不是合法写法。',
                 }
             )
-        elif sv and not sv.startswith("1.19"):
+        elif sv and family and ".".join(sv.split(".")[:2]) != family:
             issues.append(
                 {
                     "level": "warn",
                     "file": fname,
-                    "message": f'supported_version="{sv}" 不是当前主版本 1.19.*',
+                    "message": f'supported_version="{sv}" 与目标 {family}.* 不一致',
                     "hint": "它只影响启动器与创意工坊的兼容提示，不阻止引擎加载；"
                     "但标错版本会让玩家以为不能用。",
                 }
@@ -859,10 +859,20 @@ def collect_definitions(mod_path: str) -> dict:
 
         # --- focus trees --------------------------------------------------- #
         if "/national_focus/" in lower or lower.startswith("common/national_focus"):
-            for tree in cw.get_all(root, "focus_tree"):
+            for st in cw.stmts(root):
+                if st.key in {"shared_focus", "joint_focus"} and isinstance(st.value, cw.Block):
+                    defs["focus"].append({
+                        "id": _stmt_value_text(st.value, "id"), "file": relpath,
+                        "line": st.line, "shared": True, "text": _stmt_value_text(st.value, "text"),
+                        "extra": _stmt_value_text(st.value, "icon"), "pictures": _stmt_sprites(st.value, "icon"),
+                        "x": _stmt_value_text(st.value, "x"), "y": _stmt_value_text(st.value, "y"),
+                        "rel": _stmt_value_text(st.value, "relative_position_id"),
+                        "prereq": _focus_prereq(st.value), "tree": "",
+                    })
+            for tree in cw.get_all(root, "focus_tree") + cw.get_all(root, "joint_focus_tree"):
                 if not isinstance(tree.value, cw.Block):
                     continue
-                for st in cw.get_all(tree.value, "focus"):
+                for st in cw.get_all(tree.value, "focus") + cw.get_all(tree.value, "joint_focus"):
                     if not isinstance(st.value, cw.Block):
                         continue
                     fid = _stmt_value_text(st.value, "id")
@@ -1423,11 +1433,15 @@ def validate_mod(
     external_loc: set | None = None,
     per_check: int = 25,
     max_issues: int = 200,
+    target_version: str = "",
 ) -> dict:
     mod_root, descriptor_path, notes = resolve_mod_root(mod_path)
     issues: list[dict] = []
 
-    desc = check_descriptor(mod_root, descriptor_path, notes)
+    import kb
+    family = kb.game_family(vanilla_root, target_version)
+    desc = check_descriptor(mod_root, descriptor_path, notes, family)
+    desc["target_version"] = family or "unknown"
     for i in desc["issues"]:
         i.setdefault("validator", "descriptor")
     issues.extend(desc["issues"])

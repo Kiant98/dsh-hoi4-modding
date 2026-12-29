@@ -41,7 +41,7 @@ verified_at: 2026-11-06
 
 ## 一、旧插件未迁移的工具（upstream-only）
 
-这些在上游有完整实现，源码路径在 `skills/hoi4-modding/tools/`。
+状态说明针对 DSH 的 MCP 工具。独立版已包含 SOL-001、002、004、005、006、007、009 对应的[脚本](../../platform/codex/hoi4-modding/scripts)，请按[当前用法](../../platform/codex/hoi4-modding/SKILL.md)操作。
 
 | ID | 工具 | 思路 | 状态 |
 |---|---|---|---|
@@ -51,7 +51,7 @@ verified_at: 2026-11-06
 | [SOL-004](SOL-004-font-audit.md) | `font_audit.py` | 找出 GUI 里用了没有中文分片的字体名 | `upstream-only` |
 | [SOL-005](SOL-005-tank-designer-layout.md) | `tank_designer_layout.py` | 生成 16/18 槽坦克设计器 GUI | `upstream-only` |
 | [SOL-006](SOL-006-install-mod.md) | `install_mod.py` | 把开发目录的 mod 安装到玩家数据目录 | `upstream-only` |
-| [SOL-007](SOL-007-tech-available-patch.md) | `tech_folder_available.py` | 批量修补 `technology_tags` 里的 `has_country_flag` | `upstream-only` |
+| [SOL-007](SOL-007-tech-available-patch.md) | `tech_folder_available.py` | 按显式映射核对科技页可见条件 | `upstream-only` |
 | [SOL-008](SOL-008-doctor.md) | `doctor.py` | 环境体检：游戏在哪、版本多少、路径对不对 | `upstream-only` |
 | [SOL-009](SOL-009-reference-build.md) | `build_reference.py` | 从游戏 `documentation/` 生成 effect/trigger 速查表 | `upstream-only` |
 

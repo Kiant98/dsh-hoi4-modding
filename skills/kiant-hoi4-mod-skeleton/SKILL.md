@@ -30,7 +30,7 @@ tags={
 	"Gameplay"
 }
 name="My Mod"
-supported_version="1.19.*"
+supported_version="1.20.*"
 path="mod/mymod"
 ```
 
@@ -42,7 +42,7 @@ tags={
 	"Gameplay"
 }
 name="My Mod"
-supported_version="1.19.*"
+supported_version="1.20.*"
 ```
 
 ### path 到底相对谁
@@ -56,7 +56,7 @@ supported_version="1.19.*"
 | 字段 | 必需 | 说明 |
 |---|---|---|
 | `name` | 是 | 启动器显示名 |
-| `supported_version` | 是 | `"1.19.*"`。通配符**只能放最后一段**：`"1.*"` 会让 `error.log` 报 `Invalid supported_version`，`"1.19.x"` 也不是合法写法。它只影响启动器与工坊的兼容提示，不阻止引擎加载 |
+| `supported_version` | 是 | `"1.20.*"`。通配符**只能放最后一段**：`"1.*"` 会让 `error.log` 报 `Invalid supported_version`，`"1.19.x"` 也不是合法写法。它只影响启动器与工坊的兼容提示，不阻止引擎加载 |
 | `version` | 建议 | 你自己的 mod 版本号，与游戏版本无关 |
 | `tags` | 建议 | `"Gameplay"` `"Historical"` `"Alternative History"` `"Map"` `"Utilities"` 等 |
 | `path` | 仅外层 | 相对用户目录。**必须纯 ASCII + 正斜杠** |

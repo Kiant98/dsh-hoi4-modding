@@ -1,0 +1,7 @@
+BAD_fuel = {
+    ai_strategy = {
+        type = stockpile_fuel
+        start_below = 80
+        stop_above = 30
+    }
+}

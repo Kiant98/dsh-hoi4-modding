@@ -33,7 +33,7 @@ verified_at: 2026-11-06
 |---|---|---|
 | 界面显示 `GFX_xxx` 或 `some_key` 原样文字 | [EB-001](EB-001-loc-key-shown-raw.md) | 本地化键缺失或 `.yml` 没 BOM |
 | 中文全是 `????` | [EB-002](EB-002-chinese-question-marks.md) | 字体名/字重映射错，不是字形缺失 |
-| 科技页方框都在、连线一条没有 | [EB-003](EB-003-tech-lines-silently-gone.md) | `technology_folders.available` 用了 `has_country_flag` |
+| 科技页方框都在、连线一条没有 | [EB-003](EB-003-tech-lines-silently-gone.md) | 核对网格、路径与 `available` 条件的初始化时机 |
 | 国策树连线重叠、错位（**游戏内**） | [EB-004](EB-004-focus-tree-lines-overlap.md) | `x`/`y` 坐标跨层冲突或相对定位误用 |
 | 国策树整棵树位置全乱（**离线预览/工具画的图**） | [EB-021](EB-021-focus-relative-position.md) | 工具没解算 `relative_position_id`，把 delta 当绝对坐标 |
 | 图标被拉伸、偏左、被裁 | [EB-005](EB-005-icon-distorted-or-cropped.md) | 出图尺寸与槽位不符，或 DDS 头信息不对 |

@@ -6,9 +6,9 @@ verified_on: 1.19.x
 verified_at: 2026-11-06
 ---
 
-# HOI4 1.19.x 速查（通用片段）
+# HOI4 速查
 
-> 只收「跨项目通用、抄了就能跑」的片段。字段全解以 `01_script`–`07_tools` 各域文档为准；真实项目排障见 `90_case-studies/`。文中 `NS_` 是占位前缀，换成人/项目自己的前缀；版本口径为 1.19.x。
+旧案例保留原验证版本。[1.20 版本及 AI 对照](../platform/codex/hoi4-modding/references/version-ai.md)列出新的策略与复测边界。
 
 ## 01_script — 语言基础
 
@@ -25,9 +25,9 @@ verified_at: 2026-11-06
 ## 02_content — 国策 / 事件 / 理念 / 决议 / 角色 / 科技
 
 - 位置：`common/national_focus/`、`common/ideas/`、`common/decisions/`、`common/characters/`、`common/technologies/`、`common/technology_tags/`；事件在根目录 `events/`。
-- 国策：`country = { factor = ... }` 是**打分**，每国只装分数最高的一棵树；`default = yes` 只影响全 0 分时。同 `prerequisite` 块内多个 `focus =` 是 AND，多个 `prerequisite` 块是 OR。
+- 国策：`country = { factor = ... }` 是**打分**，每国只装分数最高的一棵树；`default = yes` 只影响全 0 分时。同 `prerequisite` 块内多个 `focus =` 是 OR，多个 `prerequisite` 块是 AND。
 - 事件：`add_namespace = ns`；要么 `is_triggered_only = yes`，要么 `mean_time_to_happen`；选项 `option = { name = ns.1.a }`。
-- 决议：顶层每个块就是一个**类别**，类别里直接放决议，没有 `decisions = { }` 外层。
+- 决议：类别属性放在 `common/decisions/categories/`，决议文件顶层块是**类别引用**，类别里直接放决议，没有 `decisions = { }` 外层。
 - 科技：每项含 `folder { name position }`、`path`、`dependencies`、`categories`；新 folder 要在 `technology_folders = { }` 声明。
 - 本地化 key：对象用 `<id>`；事件 `ns.1.t` / `.d` / `.a`；类别用类别 id。
 
@@ -35,7 +35,7 @@ verified_at: 2026-11-06
 
 - 装备文件在 `common/units/equipment/`（**不是** `common/equipment/`）；底盘就是 archetype，派生用 `duplicate_archetypes`，且必须写在被复制对象之后求值。
 - `module_slots` 的槽名必须在 slot 定义里存在；模块的 `category =` 隐式建类别；互斥用 `module_count_limit`；`default_modules` 写在 archetype 上。
-- MIO 在 `common/military_industrial_organization/organizations/`，`allowed` 开局为真即自动建实例；特殊项目在 `common/special_projects/projects/`（需 Gotterdammerung）。
+- MIO 在 `common/military_industrial_organization/organizations/`，`allowed` 开局为真即自动建实例；特殊项目在 `common/special_projects/projects/`（按具体项目核对 DLC，如核反应堆与喷火坦克条件不同）。
 - 学说结构在 `common/doctrines/`：folder → grand_doctrines → tracks → subdoctrines → mastery/reward；旧教程「四条树 + path」已作废。
 
 ## 04_world — 州 / 资源 / 建筑 / 地图
@@ -58,11 +58,11 @@ verified_at: 2026-11-06
 ## 06_workflow — 建 / 调试 / 校验 / 发布
 
 - 一个 mod 有两个描述文件：本体 `descriptor.mod`（**不写** `path`、不能有 BOM）+ `<用户目录>/mod/<name>.mod`（写 `path`，正斜杠、纯 ASCII）。
-- `.mod` 里用 `picture=` 不是 `thumbnail=`；`supported_version` 的通配符只能在最后一段，如 `"1.19.*"`。
+- `.mod` 里用 `picture=` 不是 `thumbnail=`；`supported_version` 的通配符只能在最后一段，如 `"1.20.*"`。
 - 调试启动加 `-debug_mode`（不是 `-debug`），崩溃定位加 `-crash_data_log`；脚本修改靠控制台 `reload` 系列，但 history/map 不热重载。
-- error.log 95%+ 是原版噪声：只 grep 自己的文件名/ID/前缀，用 `scripts/errorlog_triage.py` 分类，只比「改动前后新增」。
+- 先在相同环境下对照 error.log 新增项，保留无前缀错误。独立版提供 `scripts/errorlog_triage.py`。
 - 校验分层：语法（`scripts/hoi4_lint.py`）→ 引用（loc key / sprite / 文件存在）→ 语义（科技挂载 / 国策连线 / archetype）→ 运行（error.log）；串成一次执行与退出码契约见 [06_workflow/validation.md](06_workflow/validation.md)。
-- 发布前必查：`descriptor.mod` 在根、无 BOM、`thumbnail.png` <1MB、`picture=`、`version` 递增、`supported_version = "1.19.*"`、本地化 en + simp_chinese 齐全、只上传本体（带 `path` 的 `.mod` 不上传）。
+- 发布前必查：`descriptor.mod` 在根、无 BOM、`thumbnail.png` <1MB、`picture=`、`version` 递增、`supported_version = "1.20.*"`、本地化 en + simp_chinese 齐全、只上传本体（带 `path` 的 `.mod` 不上传）。
 - 旧教程与 1.19 的差异（学说、地形、装备目录、理念 on_add/on_remove、文档滞后）见 [06_workflow/migration.md](06_workflow/migration.md)。
 
 ## 07_tools — 本插件脚本入口

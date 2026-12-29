@@ -80,7 +80,9 @@ python3 /绝对路径/dsh-hoi4-modding/mcp-server/server.py
 
 ## Codex / OpenAI 系
 
-没有 MCP 时的降级方案：直接把 `server.py` 当命令行工具调用。
+可按[安装说明](codex/hoi4-modding/INSTALL.md)使用 [hoi4-modding 独立技能](codex/hoi4-modding/SKILL.md)。它自带脚本，可直接在技能根目录运行。
+
+如需调用 MCP 工具，也可在 `mcp-server/` 下使用命令行。
 
 ```
 python server.py --list

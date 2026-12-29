@@ -23,3 +23,7 @@ _selftest/
 _bench.py
 _real.json
 _rt56.json
+
+# Generated game data and local paths
+/platform/codex/hoi4-modding/scripts/.cache/
+/platform/codex/hoi4-modding/reference/

@@ -63,7 +63,7 @@ sources:
 ## 本目录最重要的 5 条结论
 
 1. **「数据文件」永远比「脚本逻辑」先加载**。`common/`、`history/`、`events/` 在启动时读取并建立数据库；改完必须重启游戏（无热重载）。
-   加载顺序是 **原版 → 按 mod 顺序**，所以「**同 ID 定义后者覆盖前者**」（可用来覆盖单条国策/理念/角色），
+   对象 ID 的冲突按类型核对，避免用同 ID 局部重写国策。
    而「**同名文件整体替换**」只在你给出完整同名文件时发生（如你的 mod 里也有 `common/national_focus/germany.txt`）。
    推荐做法：**新增文件 + 新 ID**，需要改原版内容时只放最小改动并明确写 `README`（详见 [06_workflow](../06_workflow/compatibility.md)）。
 
@@ -155,7 +155,7 @@ sources:
 - **忘了 `add_namespace`** → `events/` 里的事件 ID 找不到，error.log 报 unknown namespace / 事件不触发。
 - **localisation 编码**：`.yml` 必须 UTF-8 **带 BOM**、`l_english:` 顶格、每行 1 个空格缩进、字符串用 `"`；中文包是 `l_simp_chinese:`。详见 [05_presentation/localisation.md](../05_presentation/localisation.md)。
 - **图标引用**：`icon = GFX_xxx` 必须是已注册 sprite（原版或自建 `.gfx`）；引用不存在的 GFX 不崩但要报 error。自建图标见 [05_presentation/gfx-sprites.md](../05_presentation/gfx-sprites.md)。
-- **别把 `common/` 里原版文件复制过来**：体积大、且原版更新后你的副本会静默落后。要改就用「同 ID 覆盖一个块」或「新文件」。
+- 优先用独立文件和新 ID，确需覆盖时记录基准版本并核对其他模组。
 - **DLC 判定**：`has_dlc = "Gotterdammerung"` 这类字符串必须与 `dlc/dlcNNN_*.dlc` 里的 `name` 一致（本机 `dlc/` 共 42 个 `.dlc`、43 个 DLC 目录，`dlc052` = "Thunder at Our Gates"）。写错名字 = 条件永远假。
 
 ## 自检清单（写完任何一篇内容后）

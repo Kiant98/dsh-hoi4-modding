@@ -16,7 +16,23 @@ import os
 import re
 from typing import Any, Callable
 
+import sys
+from pathlib import Path
+
 import cw
+
+
+def _skill_checks():
+    """Load the two clients' common rules from the bundled standalone skill."""
+    folder = Path(__file__).resolve().parents[1] / "platform/codex/hoi4-modding/scripts"
+    sys.path.insert(0, str(folder))
+    try:
+        import ai_checks
+        import _paths
+        return ai_checks, _paths
+    finally:
+        sys.path.remove(str(folder))
+
 
 # --------------------------------------------------------------------------- #
 # Context
@@ -223,6 +239,14 @@ def collect_textures(ctx: Ctx) -> list[tuple[str, str, int]]:
     return ctx.cached("textures", build)
 
 
+def _dlc_pack(ctx: Ctx, ref: str) -> str:
+    if not ctx.vanilla_root:
+        return ""
+    _, paths = ctx.cached("skill_checks", _skill_checks)
+    assets = ctx.cached("dlc_graphics", lambda: paths.dlc_graphics(Path(ctx.vanilla_root)))
+    return assets.get(paths.graphics_key(ref), "")
+
+
 def _asset_exists(ctx: Ctx, ref: str) -> bool:
     if not ref:
         return True
@@ -319,21 +343,6 @@ def check_assets(ctx: Ctx) -> list[dict]:
     missing_level = "error" if ctx.have_vanilla else "info"
     missing_note = "" if ctx.have_vanilla else "（原版未索引或不完整，可能由原版/父模组提供）"
 
-    for relpath, ref, line in collect_textures(ctx):
-        if not ref:
-            continue
-        if not _asset_exists(ctx, ref):
-            issues.append(
-                {
-                    "level": missing_level,
-                    "kind": "texture",
-                    "file": relpath,
-                    "line": line,
-                    "message": f"贴图文件不存在：{ref}{missing_note}",
-                    "hint": "路径相对 mod 根目录、用正斜杠、带扩展名。缺文件时游戏内显示粉黑方块。",
-                }
-            )
-
     mesh_refs: list[tuple[str, str, int]] = []
     for path in ctx.script_files("/gfx/", "/interface/", exts=(".asset",)):
         try:
@@ -346,18 +355,26 @@ def check_assets(ctx: Ctx) -> list[dict]:
                 val = cw.as_text(st.value)
                 if val and "/" in val:
                     mesh_refs.append((relpath, val, st.line))
-    for relpath, ref, line in mesh_refs:
-        if not _asset_exists(ctx, ref):
-            issues.append(
-                {
-                    "level": missing_level,
-                    "kind": "mesh",
-                    "file": relpath,
-                    "line": line,
-                    "message": f"模型文件不存在：{ref}{missing_note}",
-                    "hint": ".mesh 是二进制资产，路径大小写敏感，Steam Deck 上大小写错会直接加载失败。",
-                }
-            )
+    sources = [
+        ("texture", "贴图", collect_textures(ctx), "核对贴图路径、文件名与扩展名。"),
+        ("mesh", "模型", mesh_refs, "核对 .mesh 路径与大小写。"),
+    ]
+    checking_game = bool(ctx.vanilla_root) and Path(ctx.mod_root).resolve() == Path(ctx.vanilla_root).resolve()
+    for kind, label, refs, hint in sources:
+        for relpath, ref, line in refs:
+            if _asset_exists(ctx, ref):
+                continue
+            pack = _dlc_pack(ctx, ref)
+            if pack and checking_game:
+                continue
+            issues.append({
+                "file": relpath, "line": line,
+                "level": "info" if pack else missing_level,
+                "kind": "dlc_asset" if pack else kind,
+                "message": (f"{ref} 位于 {pack}，请核对播放集与依赖" if pack
+                            else f"{label}文件不存在：{ref}{missing_note}"),
+                "hint": "实际可用性取决于加载的 DLC。" if pack else hint,
+            })
     return issues
 
 
@@ -906,11 +923,12 @@ def _collect_focus_data(ctx: Ctx) -> dict[str, Any]:
             x = cw.as_text(xy.value) if xy is not None and isinstance(xy.value, cw.Scalar) else ""
             y = cw.as_text(yy.value) if yy is not None and isinstance(yy.value, cw.Scalar) else ""
             prereqs = []
-            pr = cw.get_one(st.value, "prerequisite")
-            if pr and isinstance(pr.value, cw.Block):
-                for cell in cw.stmts(pr.value):
-                    opts = [cw.as_text(c.value) for c in getattr(cell.value, "items", []) if isinstance(c, cw.Scalar)] if isinstance(cell.value, cw.Block) else [cw.as_text(cell.value)]
-                    prereqs.append(opts)
+            for pr in cw.get_all(st.value, "prerequisite"):
+                if isinstance(pr.value, cw.Block):
+                    group = [cw.as_text(cell.value) for cell in cw.get_all(pr.value, "focus")
+                             if isinstance(cell.value, cw.Scalar)]
+                    if group:
+                        prereqs.append(group)
             mux = []
             mx = cw.get_one(st.value, "mutually_exclusive")
             if mx is not None:
@@ -938,7 +956,7 @@ def _collect_focus_data(ctx: Ctx) -> dict[str, Any]:
             trees[-1]["order"].append(fid)
 
         for st in cw.stmts(block):
-            if st.key != "focus_tree" or not isinstance(st.value, cw.Block):
+            if st.key not in {"focus_tree", "joint_focus_tree"} or not isinstance(st.value, cw.Block):
                 continue
             tree_id = ""
             id_stmt = cw.get_one(st.value, "id")
@@ -946,10 +964,10 @@ def _collect_focus_data(ctx: Ctx) -> dict[str, Any]:
                 tree_id = cw.as_text(id_stmt.value)
             trees.append({"id": tree_id, "focuses": {}, "order": [], "file": relpath})
             for inner in cw.stmts(st.value):
-                if inner.key in {"focus", "shared_focus"}:
+                if inner.key in {"focus", "shared_focus", "joint_focus"}:
                     _grab(inner, tree_id)
         for st in cw.stmts(block):
-            if st.key == "shared_focus" and isinstance(st.value, cw.Block):
+            if st.key in {"shared_focus", "joint_focus"} and isinstance(st.value, cw.Block):
                 fid = cw.as_text(cw.get_one(st.value, "id").value) if cw.get_one(st.value, "id") else ""
                 if fid:
                     shared_global.add(fid)
@@ -988,7 +1006,7 @@ def check_focus_tree(ctx: Ctx) -> list[dict]:
                         issues.append({**_loc(fid, info), "level": "warn",
                             "message": f"国策 {fid} 的前置 {target} 不存在",
                             "hint": "前置 id 拼错或目标在本树/共享段/原版里都找不到；"
-                            "前置断链会让该国策永远无法解锁。"})
+                            "同一组还有其他可满足的前置时，仍可通过其他选项解锁。"})
                         n_issues += 1
             for target in info["mux"]:
                 if target == fid:
@@ -1014,6 +1032,16 @@ def check_focus_tree(ctx: Ctx) -> list[dict]:
             break
 
         # 4. 环检测（本树内 DFS；跨树/跨 mod 环无法静态判定，不报）
+        # OR alternatives can break a cycle. Eliminate all reachable nodes first,
+        # treating external prerequisites as potentially available.
+        blocked = set(focuses)
+        while True:
+            ready = {fid for fid in blocked if all(
+                any(target not in blocked for target in group)
+                for group in focuses[fid]["prereqs"])}
+            if not ready:
+                break
+            blocked -= ready
         color: dict[str, int] = {}
 
         def _cycle(fid: str, stack: list[str]) -> None:
@@ -1030,6 +1058,8 @@ def check_focus_tree(ctx: Ctx) -> list[dict]:
                 return
             color[fid] = 1
             for group in focuses[fid]["prereqs"]:
+                if any(target not in blocked for target in group):
+                    continue
                 for target in group:
                     if target in focuses:
                         _cycle(target, stack + [fid])
@@ -1190,3 +1220,23 @@ def check_loc_commands(ctx: Ctx) -> list[dict]:
                             }
                         )
     return issues
+
+
+@validator("ai_strategy", "AI 建设、燃油策略和常量引用")
+def check_strategy(ctx: Ctx) -> list[dict]:
+    ai_checks, _ = _skill_checks()
+    out = []
+    def collect(level, code, path, line, message):
+        if code in {"lua.braces", "lua.unchecked"}:
+            return  # Already covered by the dedicated defines validator.
+        out.append({"level": "warn" if level == "warning" else level, "kind": code,
+                    "file": ctx.rel(str(path)), "line": line, "message": message})
+    base = ctx.vanilla_root
+    if not base:
+        import kb
+        base = kb.find_game_dir()
+    game = Path(base) if base else None
+    mod = Path(ctx.mod_root)
+    ai_checks.check_ai(mod, game, collect)
+    ai_checks.check_defines(mod, game, collect)
+    return out

@@ -15,7 +15,9 @@ sources:
 
 # 00 · 环境、目录结构与加载机制
 
-> 版本口径：**1.19.x**（字段以游戏 `documentation/` 为准；本机实测于 **1.19.3 / 1.19.4**）
+> 当前目标从 `launcher-settings.json` 的 `rawVersion` 读取。例如 1.20.2.1 对应 `1.20.*`。详见[版本与 AI 指南](../../platform/codex/hoi4-modding/references/version-ai.md)。
+>
+> 历史样本口径为 **1.19.x**（字段以游戏 `documentation/` 为准；本机实测于 **1.19.3 / 1.19.4**）
 
 > 读完这一篇，你应该能回答：文件该放哪、谁先加载谁后加载、为什么「同名文件」会覆盖、校验和是什么、出错去哪看日志。
 > 后续所有主题文档都默认你已经理解本篇的「两个根目录」和「加载顺序」。
@@ -193,8 +195,8 @@ remote_file_id="1360299796"
    → 推荐：**新建文件**（如 `common/ideas/99_my_mod_ideas.txt`），而不是复制整份原版文件。
 
 2. **同 ID 定义覆盖/合并**
-   同一个 `focus`/`idea`/`decision`/`character`/`technology` 的 ID 在多个文件中重复时，通常由加载顺序靠后的定义胜出（部分类型会合并子块）。
-   → 想「修改」一个原版国策/理念：可以只定义同 ID 的最小内容（但行为随类型不同，必须实测）。
+   同一 ID 的处理取决于内容类型，国策等对象可能发生引用冲突。
+   修改原有树先确认同路径文件、共享分支与其他模组之间的关系。
    → 想「新增」：用唯一 ID（建议 `YOURTAG_` 前缀）。
 
 3. **`replace_path` 整目录替换**
@@ -298,7 +300,7 @@ HOI4 的脚本是**每个 tick 对所有相关对象求值**的，写错位置�
 
 `documentation/*.md` 是最权威的**脚本参考**，但它不是全集。以下为 1.19.3 / 1.19.4 实测结论（差异清单以本机 `documentation/` 与游戏文件实测为准）：
 
-- **文档未收录但仍可用的关键字**：`unit_modifiers`（替代已移除的 `add_temporary_buff_to_units`）、`is_fighting_in_strategic_region`（原版 `common/on_actions/14_sea_on_actions.txt` 有用例）、`is_deployed`、集合算子 `is_core_of` 等。
+- 1.20.2.1 的 `documentation/triggers_documentation.md` 已收录 `is_deployed`（CHARACTER）与 `is_fighting_in_strategic_region`（COMBATANT）。
 - **冲突时以游戏文件为准**：文档没写 ≠ 不可用；文档写了也可能过时（例如 wiki 仍写 `-debug`，本机实际参数是 `-debug_mode`）。
 - **`.mod` 字段名**：主流写法是 `picture=`，不是 `thumbnail=`（写错会报 `Unexpected token`）。⚠️ 本机存在反例：`<USER_DIR>/mod/ugc_3243611664.mod:9` 用 `thumbnail="thumbnail.png"` 且该 mod 已被启动器收录 ⇒ 至少不是致命错误；新写 mod 仍用 `picture=`，详见 [mod-structure.md](mod-structure.md) §2.4。
 - **`supported_version`**：接受 `1.19.*`、`1.19.4.2` 这类形式（只是启动器兼容提示，**不是运行门槛**）；写 `*` / `1.*` 会报 `Invalid supported_version`。

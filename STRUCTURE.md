@@ -106,8 +106,8 @@
 | `server.py` | MCP 协议循环（stdio JSON-RPC）+ 20 个工具的注册与参数 schema | 1123 |
 | `checks.py` | 结构校验：descriptor、本地化 BOM/键、括号、重复 id、事件 namespace、日志分析、覆盖比对 | 1582 |
 | `kb.py` | 知识库：索引构建、FTS5 双索引检索、范例查找、符号溯源、两级资料库 | 1472 |
-| `validators.py` | 可插拔的按类型校验器（10 个：technology/assets/sprites/ui/on_actions/history/defines/music/focus_tree/loc_commands） | 1192 |
-| `selftest.py` | 368 项自检（含文档一致性检查 + 独立工具的单测 + 原版真实写法的回归），改完核心模块就跑 | 2302 |
+| `validators.py` | 可插拔的按类型校验器（11 个：ai_strategy/technology/assets/sprites/ui/on_actions/history/defines/music/focus_tree/loc_commands） | 1192 |
+| `selftest.py` | 369 项自检（含文档一致性检查 + 独立工具的单测 + 原版真实写法的回归），改完核心模块就跑 | 2302 |
 | `playbook.py` | 错题本与方案库检索：按症状加权匹配、条目完整性检查 | 533 |
 | `scaffolder.py` | 12 类内容骨架生成，自动带 BOM 本地化 | 555 |
 | `preview.py` | 自包含 HTML 预览：游戏皮肤、国策树、按 `.gui` 几何拼的事件窗、内联贴图 | 771 |
@@ -255,6 +255,7 @@ server  →  checks / validators / kb / playbook / preview / planner / scaffolde
 
 | 文件 | 干什么 |
 |---|---|
+| `codex/hoi4-modding/` | 独立技能及 Python 脚本，AI 策略检查与 MCP 共用 |
 | `README.md` | Cursor / Claude Code / Codex 的接入配置（手动粘贴，不预置自动加载） |
 | `workbuddy/README.md` | WorkBuddy 专家包的装法 |
 
@@ -269,14 +270,12 @@ server  →  checks / validators / kb / playbook / preview / planner / scaffolde
 | 目录 | 干什么 |
 |---|---|
 | `sample_mod/` | 可运行的正例：6 个国策 + 事件 + 科技 + 决议 + 理念 + 角色，0 error。自检拿它当基准 |
-| `broken_mod/` | 故意写坏的反例：15 处注入缺陷，自检逐条断言其中 12 条被对应检查逮住且等级正确。用来证明校验器真的会抓 |
+| `broken_mod/` | 故意写坏的反例：19 处注入缺陷，自检逐条断言其中 15 条被对应检查逮住且等级正确。用来证明校验器真的会抓 |
 
 正例测「不该报的没报」，反例测「该报的都报了」。两个都得有，否则校验器要么太松，
 要么吵到没法用。
 
-反例的 15 处只断言 12 处，不是漏了。另外 3 处要么无法稳定触发（`leads_to_tech` 指向
-不存在的科技，需要原版索引在场），要么同一个缺陷被两条检查各报一次。完整列表在
-`examples/broken_mod/README.md`。
+缺陷清单见 `examples/broken_mod/README.md`。校验器根据依赖和原版索引是否存在调整部分报告的级别。
 
 正例里还有 `ROADMAP.md`（规划器产物）和 `.modkit/`（工具元数据），是跑过一次工具的
 痕迹，可以删。
@@ -305,7 +304,7 @@ server  →  checks / validators / kb / playbook / preview / planner / scaffolde
   │     → scaffolder.py 生成 .txt + 带 BOM 的 .yml
   │
   ├─ 调 kiant_hoi4_validate_mod deep=true
-  │     → checks.py + validators.py 跑九类检查
+  │     → checks.py + validators.py 按配置运行检查
   │
   ├─ 调 kiant_hoi4_preview
   │     → preview.py 生成 HTML，你打开看坐标有没有重叠

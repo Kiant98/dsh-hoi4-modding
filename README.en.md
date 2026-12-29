@@ -12,7 +12,9 @@
 
 A modding toolkit for Hearts of Iron IV. One modding-engineer agent, 15 skills, 20 MCP tools, and a knowledge base that treats the vanilla game as ground truth.
 
-Built for HOI4 1.19.x (Operation Postern). Pure Python standard library, zero dependencies.
+The GitHub source reads the installed HOI4 version for scaffolding and validation. Static checks were run against 1.20.2.1 game files. Older case studies retain their original version numbers. The MCP core uses only the Python standard library.
+
+**Codex users** can install [hoi4-modding](platform/codex/hoi4-modding/INSTALL.md) separately. See the [version and AI guide](platform/codex/hoi4-modding/references/version-ai.md) for the scope of the checks. These changes are available in the GitHub source. The published npm 3.4.0 package remains unchanged.
 
 > Current version **3.4.0** (2026-11-13). GitHub: [Kiant98/dsh-hoi4-modding](https://github.com/Kiant98/dsh-hoi4-modding) ｜ npm: [dsh-hoi4-modding](https://www.npmjs.com/package/dsh-hoi4-modding)
 
@@ -403,11 +405,11 @@ Third-party mods are excluded by default. With 40 workshop mods installed, index
 After changing a core module, run this instead of clicking tools by hand:
 
 ```bash
-python mcp-server/selftest.py                 # 368 assertions in seventeen groups: parser / validation / planning / preview / scaffolding / KB / protocol / remote / two tiers / error book / status / doc consistency / standalone tools / real localisation / conditional blocks / vanilla tolerance
+python mcp-server/selftest.py                 # 369 assertions in seventeen groups: parser / validation / planning / preview / scaffolding / KB / protocol / remote / two tiers / error book / status / doc consistency / standalone tools / real localisation / conditional blocks / vanilla tolerance
 python mcp-server/bench.py <mod path>         # timings on a real mod, plus false positives
 ```
 
-`selftest.py` ships `examples/broken_mod/`: a deliberately broken mod with 18 classic defects injected (missing BOM, missing brace, duplicated id, event without namespace, missing texture, version written as `1.19.x`, …). The self-test asserts that 14 of them are caught by the matching checks, with the right severity. To confirm a check is really working, look there.
+`selftest.py` ships `examples/broken_mod/`: a deliberately broken mod with 19 classic defects injected (missing BOM, missing brace, duplicated id, event without namespace, missing texture, version written as `1.19.x`, …). The self-test asserts that 15 of them are caught by the matching checks, with the right severity. To confirm a check is really working, look there.
 
 ### A complete turn
 
@@ -488,7 +490,7 @@ dsh-hoi4-modding/
 │   ├── checks.py            structural validation
 │   ├── kb.py                index and two-tier search
 │   ├── cw.py                Clausewitz parser (foundation)
-│   ├── validators.py        10 pluggable type validators
+│   ├── validators.py        11 pluggable validators including AI strategies
 │   ├── playbook.py          error book and solutions lookup
 │   ├── preview.py           offline preview renderer (focus tree / event window / cards)
 │   ├── gui.py               read-only .gui: control geometry for the event window
@@ -496,7 +498,7 @@ dsh-hoi4-modding/
 │   ├── scaffolder.py        12 content scaffolds
 │   ├── remote.py            remote KB sync
 │   ├── planner.py           staged planning
-│   ├── selftest.py          368 self-tests
+│   ├── selftest.py          369 self-tests
 │   └── bench.py             stress test on real mods
 ├── references/              163 docs in 16 folders (upstream MIT + authored + built)
 │   ├── _index.md            master routing: "I want X → read which doc"
@@ -514,7 +516,7 @@ dsh-hoi4-modding/
 ├── platform/                client wiring (pasted by hand, nothing auto-loaded)
 └── examples/
     ├── sample_mod/          runnable positive case: 0 errors, self-test baseline
-    └── broken_mod/          deliberately broken negative case: 18 defects, 14 asserted
+    └── broken_mod/          deliberately broken negative case: 19 defects, 15 asserted
 ```
 
 ## Boundaries
@@ -556,7 +558,7 @@ No network access. Tools read local files only. Looking things up on the wiki/Gi
 
 Nothing runs automatically. No preloaded MCP configs, hooks or install scripts. Wiring requires pasting config by hand — those few lines are worth reading yourself.
 
-Version-bound to 1.19. If 1.20 renames an effect the validator will not know, but log analysis still catches `invalid`; the reference library's `06_workflow/migration.md` has an upgrade checklist.
+Pass `target_version` to select a specific game series such as `1.20`. Rebuild the local index after changes to effects and triggers and compare logs against a clean playset. `06_workflow/migration.md` covers the historical migration to 1.19.
 
 Effect/trigger names are queryable but not auto-reported. The name table is extracted from `documentation/` (553 + 596), and `kiant_hoi4_kb_symbol name=xxx` confirms existence and scopes in one command. It is not an automatic scan because deciding whether a key is an effect call or a structural field needs a complete semantic table; guessing wrong floods tens of thousands of false positives. Better to let the agent ask.
 
@@ -569,10 +571,10 @@ The framework is complete and has run on real data:
 | Object | Size | Index | Validation | Result |
 |---|---|---|---|---|
 | `examples/sample_mod` | 10 files | — | 0.1 s | 0 errors |
-| `examples/broken_mod` | 12 files | — | 0.1 s | 18 injected defects, all 14 assertions hit |
+| `examples/broken_mod` | 13 files | — | — | 19 injected defects, all 15 assertions hit |
 | vanilla 1.19.4.2 | 6167 files / 260k entries / 50 official docs | 16 s | — | 553 effects + 596 triggers queryable |
 
-368 self-tests green, covering the parser, example mods, failure fixtures (12 defect assertions all hit), planner, preview (including focus-coordinate resolution), scaffolding, KB, MCP protocol handshake, remote sync, two-tier library, error book and solutions lookup, platform status hints, structure-document consistency, standalone tools (DDS header and block rounding, lint's three error classes and false-positive boundary), conditional blocks, and tolerance of real vanilla writing.
+369 self-tests green, covering the parser, example mods, failure fixtures (15 defect assertions all hit), planner, preview (including focus-coordinate resolution), scaffolding, KB, MCP protocol handshake, remote sync, two-tier library, error book and solutions lookup, platform status hints, structure-document consistency, standalone tools (DDS header and block rounding, lint's three error classes and false-positive boundary), conditional blocks, and tolerance of real vanilla writing.
 
 ## How far can you trust the validator
 

@@ -87,6 +87,7 @@ def tool_validate_mod(args: dict) -> Any:
         external_loc=external_loc,
         per_check=int(args.get("per_check", 25)),
         max_issues=int(args.get("max_issues", 200)),
+        target_version=args.get("target_version", ""),
     )
 
 
@@ -104,6 +105,7 @@ def tool_scaffold(args: dict) -> Any:
         force=bool(args.get("force", False)),
         display_name=args.get("display_name", ""),
         version=args.get("version", "0.1.0"),
+        target_version=args.get("target_version", ""),
     )
 
 
@@ -356,7 +358,7 @@ def tool_self_check(args: dict) -> Any:
         vanilla,
         deep=deep,
         kb_names=names,
-        vanilla_root=vroot,
+        vanilla_root=vanilla,
         external_loc=external_loc,
         per_check=max(per_check, 400),
         max_issues=max(int(args.get("max_issues", 200)), 4000),
@@ -378,22 +380,15 @@ def tool_self_check(args: dict) -> Any:
     syntax_n = breakdown["syntax"]
     unclosed_n = breakdown["syntax_unclosed_at_eof"]
 
-    # 「值得警惕」的量：语法/结构类 + 本地化里非缺键那部分。
-    # 缺键已被抽样证实是原版真缺失，不算误报信号。
-    suspicious = syntax_n + breakdown["localisation_other"]
-
     verdict_text = (
-        f"按类别看：本地化缺键 {loc_missing_n} 条（原版确有真缺失，抽样核实过），"
-        f"语法异常 {syntax_n} 条（其中 {unclosed_n} 条是「文件结尾未闭合」——"
-        f"原版真的少写右括号，引擎在 EOF 自动收尾，属宽容行为）。"
+        f"本地化缺键 {loc_missing_n} 条，语法异常 {syntax_n} 条，"
+        f"其中 {unclosed_n} 条为文件结尾未闭合。"
+        f"其他类别的报告 {breakdown['other']} 条。"
     )
-    if suspicious > 30:
-        verdict_text += (
-            " 语法/结构类偏多，值得挑几条回原文核对：如果是「原版这么写、引擎能跑、解析器读不懂」，"
-            "那就是校验器的问题，按类修，不要按条改。"
-        )
+    if errors:
+        verdict_text += " 按类别抽样核对脚本、DLC 文件和日志，确认问题来源后再调整检查规则。"
     else:
-        verdict_text += " 没有大面积误报迹象。"
+        verdict_text += " 本次检查未报告错误，仍需用反例验证漏检。"
 
     out = {
         "errors": errors,
@@ -603,10 +598,11 @@ TOOLS: dict[str, tuple[Callable[[dict], Any], dict]] = {
                     "mod_path": {"type": "string", "description": "mod 根目录，或外层 .mod 文件路径"},
                     "deep": {"type": "boolean", "description": "启用全类型校验器，跨文件引用检查需知识库支撑"},
                     "db_path": {"type": "string", "description": "知识库路径，默认 ~/.kiant-hoi4-modkit/kb.sqlite"},
+                    "target_version": {"type": "string", "description": "覆盖自动探测的目标游戏版本"},
                     "only_validators": {
                         "type": "array",
                         "items": {"type": "string"},
-                        "description": "只跑指定校验器：technology/assets/sprites/ui/on_actions/history/defines",
+                        "description": "只跑指定校验器：technology/assets/sprites/ui/on_actions/history/defines/music/focus_tree/loc_commands/ai_strategy",
                     },
                     "per_check": {
                         "type": "integer",
@@ -625,7 +621,7 @@ TOOLS: dict[str, tuple[Callable[[dict], Any], dict]] = {
         tool_scaffold,
         {
             "description": (
-                "生成符合 1.19 语法的 HOI4 内容骨架，自动附带带 BOM 的本地化条目。"
+                "生成与目标版本匹配的 HOI4 内容骨架，自动附带带 BOM 的本地化条目。"
                 "kind 可选：mod / focus / event / decision / idea / scripted_effect / "
                 "scripted_trigger / character / country_history / gfx_sprite / on_action / loc。"
             ),
@@ -643,6 +639,7 @@ TOOLS: dict[str, tuple[Callable[[dict], Any], dict]] = {
                     "capital": {"type": "integer"},
                     "display_name": {"type": "string"},
                     "version": {"type": "string"},
+                    "target_version": {"type": "string", "description": "目标游戏版本，默认探测 rawVersion"},
                     "force": {"type": "boolean"},
                 },
                 "required": ["mod_path", "kind"],

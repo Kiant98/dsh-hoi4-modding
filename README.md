@@ -12,7 +12,9 @@
 
 钢铁雄心4 的模组开发工具包。一个模组工程师 agent、15 个技能、20 个 MCP 工具，外加一套拿原版游戏当参照物的知识库。
 
-面向 HOI4 1.19.x（Operation Postern）。纯 Python 标准库，零依赖。
+GitHub 源码可按本机版本生成和校验模组，已用 HOI4 1.20.2.1 原版文件做静态核对。历史案例保留各自的验证版本。MCP 核心仅需 Python 标准库。
+
+**Codex 用户**可单独安装 [hoi4-modding](platform/codex/hoi4-modding/INSTALL.md)，也可查阅[版本变化与 AI 策略](platform/codex/hoi4-modding/references/version-ai.md)。本次修订在 GitHub 源码中提供，已发布的 npm 3.4.0 保持原样。
 
 > 当前版本 **3.4.0**（2026-11-13）。GitHub：[Kiant98/dsh-hoi4-modding](https://github.com/Kiant98/dsh-hoi4-modding) ｜ npm：[dsh-hoi4-modding](https://www.npmjs.com/package/dsh-hoi4-modding)
 
@@ -402,11 +404,11 @@ notes     本机笔记
 改过核心模块就跑一遍，比手点工具可靠：
 
 ```bash
-python mcp-server/selftest.py                 # 368 项断言，十七组：解析/校验/规划/预览/脚手架/知识库/协议/远端/两级/错题本/状态/文档一致性/独立工具/本地化真实写法/条件块/原版宽容度
+python mcp-server/selftest.py                 # 369 项断言，十七组：解析/校验/规划/预览/脚手架/知识库/协议/远端/两级/错题本/状态/文档一致性/独立工具/本地化真实写法/条件块/原版宽容度
 python mcp-server/bench.py <模组路径>          # 在真实模组上量耗时，顺便看假阳性
 ```
 
-`selftest.py` 里带一份 `examples/broken_mod/`：一个故意写坏的模组，注入 18 处经典缺陷（丢 BOM、少括号、id 撞车、事件忘 namespace、贴图不存在、版本号写 `1.19.x`……）。自检逐条断言其中 14 处被对应检查逮住，且等级正确。想确认某个检查是不是真在工作，去看它就行。
+`selftest.py` 里带一份 `examples/broken_mod/`：一个故意写坏的模组，注入 19 处经典缺陷（丢 BOM、少括号、id 撞车、事件忘 namespace、贴图不存在、版本号写 `1.19.x`……）。自检逐条断言其中 15 处被对应检查逮住，且等级正确。想确认某个检查是不是真在工作，去看它就行。
 
 ### 一个完整回合
 
@@ -487,7 +489,7 @@ dsh-hoi4-modding/
 │   ├── checks.py            结构校验
 │   ├── kb.py                知识库索引与两级检索
 │   ├── cw.py                Clausewitz 解析器（地基）
-│   ├── validators.py        10 个可插拔类型校验器
+│   ├── validators.py        11 个可插拔类型校验器，含 AI 策略
 │   ├── playbook.py          错题本与方案库检索
 │   ├── preview.py           离线预览渲染（国策树/事件窗/卡片）
 │   ├── gui.py               只读 .gui：抽控件几何给事件窗摆位
@@ -495,7 +497,7 @@ dsh-hoi4-modding/
 │   ├── scaffolder.py        12 类骨架生成
 │   ├── remote.py            远端知识库同步
 │   ├── planner.py           分阶段规划
-│   ├── selftest.py          368 项自检
+│   ├── selftest.py          369 项自检
 │   └── bench.py             真实模组压力测试
 ├── references/              163 篇，16 个目录（上游 MIT + 自撰 + 自建）
 │   ├── _index.md            总路由：「我要做 X → 读哪一篇」
@@ -513,7 +515,7 @@ dsh-hoi4-modding/
 ├── platform/                各客户端接入（手动粘贴，不预置自动加载）
 └── examples/
     ├── sample_mod/          可运行正例：0 error，自检基准
-    └── broken_mod/          故意写坏的反例：18 处缺陷，14 处有断言
+    └── broken_mod/          故意写坏的反例：19 处缺陷，15 处有断言
 ```
 
 ## 边界
@@ -555,7 +557,7 @@ dsh-hoi4-modding/
 
 不自动执行。没有预置会自动加载的 MCP 配置、hook 或安装脚本。接入要你手工粘贴配置，这几行值得亲自看一眼。
 
-版本绑定 1.19。1.20 若改了 effect 名，校验器不会自动知道，但日志分析仍能发现 `invalid`；参考库的 `06_workflow/migration.md` 有升级清单。
+生成和校验可传 `target_version` 指定主次版本，如 `1.20`。涉及效果或触发器变动时需重建本机索引，并对照干净播放集的日志。`06_workflow/migration.md` 记录了迁至 1.19 的历史步骤。
 
 effect/trigger 名能查但不自动报。名字表从游戏 `documentation/` 抽出来了（553 + 596 条），`kiant_hoi4_kb_symbol name=xxx` 一条命令能确认存在性与支持的作用域。但不做成自动扫描，因为判断「这个键是 effect 调用还是结构字段」需要完整语义表，猜错就会刷出几万条假阳性。宁可让 agent 主动查。
 
@@ -568,10 +570,10 @@ effect/trigger 名能查但不自动报。名字表从游戏 `documentation/` �
 | 对象 | 规模 | 索引 | 校验 | 结论 |
 |---|---|---|---|---|
 | `examples/sample_mod` | 10 文件 | — | 0.1 s | 0 error |
-| `examples/broken_mod` | 12 文件 | — | 0.1 s | 18 处注入缺陷，14 处断言全命中 |
+| `examples/broken_mod` | 13 文件 | — | — | 19 处注入缺陷，15 处断言全命中 |
 | 原版 vanilla 1.19.4.2 | 6167 文件 / 26 万词条 / 50 篇官方文档 | 16 s | — | 553 effect + 596 trigger 可查 |
 
-368 项自检全绿，覆盖解析器、示例模组、错误夹具（12 处缺陷断言全命中）、规划器、预览（含国策坐标解算）、脚手架、知识库、MCP 协议握手、远端同步、两级资料库、错题本与方案库检索、平台状态提示、组织架构文档与实际一致、独立工具（DDS 头部与块数取整、lint 三类错误与误报边界）、条件块采集、原版真实写法的宽容度。
+369 项自检全绿，覆盖解析器、示例模组、错误夹具（15 处缺陷断言全命中）、规划器、预览（含国策坐标解算）、脚手架、知识库、MCP 协议握手、远端同步、两级资料库、错题本与方案库检索、平台状态提示、组织架构文档与实际一致、独立工具（DDS 头部与块数取整、lint 三类错误与误报边界）、条件块采集、原版真实写法的宽容度。
 
 ## 校验器可信到什么程度
 

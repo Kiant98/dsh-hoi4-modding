@@ -1,0 +1,4 @@
+scripts/.cache/
+reference/
+**/__pycache__/
+*.pyc

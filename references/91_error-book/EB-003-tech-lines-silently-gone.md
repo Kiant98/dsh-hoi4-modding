@@ -25,51 +25,10 @@ related: [02_content/technologies.md, 90_case-studies/tech-tree-gridbox.md]
 3. 以为是坐标超出页面，逐个挪科技位置 → 无效，且挪到哪都没线
 4. 以为是 GUI 文件的 `containerWindowType` 问题 → 无效
 
-## 根因
-
-`common/technology_tags/` 下 `technology_folders` 的 **`available` 块里写了 `has_country_flag` 之类的条件**。
-
-引擎在构建科技树时，`available` 只认 `original_tag`。一旦里面出现 `has_country_flag` 这类运行时条件，**整页的连线构建会被静默丢弃**——不报错、不警告，方框照常渲染（方框是另一套渲染路径）。
-
-关键点：**方框渲染和连线渲染是两条独立路径**，所以才会出现"框在、线无"这种半残状态。
-
 ## 标准化方案
 
-```bash
-# 1. 找出违反规则的 folder
-grep -rn -A5 "technology_folders" common/technology_tags/ | grep -B2 "has_country_flag"
-```
+检查 `technology_folders` 中的 `available`，逐项隔离条件。保留原文件，先在测试副本中做单变量对照。
 
-2. 把 `available` 改成只用 `original_tag`：
+1.19 的单个项目中，建页时旗帜未及时设置。1.20.2.1 原版 `common/technology_tags/00_technology.txt` 150–163 也用 `has_dlc` 做条件。先检查网格、路径两端、条件和初始化顺序，仅在标识恒等于国家身份时才用 `original_tag`。保留动态玩法条件，避免按旗帜前缀批量替换。
 
-```
-technology_folders = {
-    my_folder = {
-        available = {
-            original_tag = GER          # 正确
-            # has_country_flag = my_flag  ← 删掉这行
-        }
-        ...
-    }
-}
-```
-
-3. 如果确实需要运行时条件控制科技可见性，改用**单个科技**上的 `allow_branch` / `path` 等机制，不要放在 folder 的 `available` 里。
-
-## 预防
-
-- `kiant_hoi4_validate_mod deep=true` 的 `technology` 校验器会查 folder 结构
-- 写完 technology_tags 后专门 grep 一次 `has_country_flag`，成本极低
-
-## 验证
-
-进游戏打开该科技页，确认：
-1. 连线出现
-2. 前置关系正确（不是全连在一起）
-3. 该页所有 folder 都正常
-
-## 备注
-
-**这是本库记录的最贵的一个坑**：症状指向 GUI，根因在数据结构，两者隔了三层。完整排障过程见 `90_case-studies/tech-tree-gridbox.md`，含 6 步修复配方和 RVA 级原理分析。
-
-教训：**引擎的"静默失败"往往发生在两条渲染路径交界处。** 当一部分正常、一部分完全消失时，先怀疑数据供给被截断，而不是怀疑渲染本身。
+对比新档和旧档，分别核对连线、可见国家与解锁条件。详见 [科技页案例](../90_case-studies/tech-tree-gridbox.md)。
