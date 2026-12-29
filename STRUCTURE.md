@@ -108,7 +108,7 @@
 | `checks.py` | 结构校验：descriptor、本地化 BOM/键、括号、重复 id、事件 namespace、日志分析、覆盖比对 | 1596 |
 | `kb.py` | 知识库：索引构建、FTS5 双索引检索、范例查找、符号溯源、两级资料库 | 1498 |
 | `validators.py` | 可插拔的按类型校验器（11 个：ai_strategy/technology/assets/sprites/ui/on_actions/history/defines/music/focus_tree/loc_commands） | 1242 |
-| `selftest.py` | 369 项自检（含文档一致性检查 + 独立工具的单测 + 原版真实写法的回归），改完核心模块就跑 | 2306 |
+| `selftest.py` | 369 项自检（原版文件与 Windows 路径检查按环境分别报告跳过，含文档一致性检查 + 独立工具的单测 + 原版真实写法的回归），改完核心模块就跑 | 2317 |
 | `playbook.py` | 错题本与方案库检索：按症状加权匹配、条目完整性检查 | 533 |
 | `scaffolder.py` | 12 类内容骨架生成，自动带 BOM 本地化 | 558 |
 | `preview.py` | 自包含 HTML 预览：游戏皮肤、国策树、按 `.gui` 几何拼的事件窗、内联贴图 | 771 |
@@ -119,7 +119,7 @@
 | `planner.py` | 八阶段计划跟踪，写 `plan.json` + `ROADMAP.md` | 210 |
 | `bench.py` | 真实模组上量耗时与假阳性 | 89 |
 
-合计 11733 行。核心使用 Python 标准库，省份位图核对另需 Pillow。
+合计 11744 行。核心使用 Python 标准库，省份位图核对另需 Pillow。
 
 依赖方向严格单向：
 
