@@ -38,9 +38,8 @@ verified_on: 2026-11-06
    它没有。`kb.py` 已扩 `DOC_KINDS` 补齐五类官方文档（+433 符号，
    console_command 一项 375:2 反超）。见 `cwtools-analysis.md`。
 
-7. **AI 辅助 modding 在 2026 年已是显学**（RHoiScribe 的 MCP 服务器、UC 扩展的
-   200+ MCP 工具、一批 skill pack），但没有一个项目同时做「机器校验 +
-   原版实证知识库 + 错题本」。见 `github-ecosystem.md`。
+7. **AI 辅助模组开发**。按任务选择脚本检查、用例检索和编辑器操作，
+   并记录各工具采用的版本和验证方法。见 `github-ecosystem.md`。
 
 ## 篇目
 
@@ -58,7 +57,7 @@ verified_on: 2026-11-06
 | `uc-hoi4-modding-tools-analysis.md` | **UC HOI4 Modding Tools 解剖**：仓库无源码只发二进制、236 个 MCP 工具核实、单表生成工具/一键接入 UX 可抄、广度路线的天花板 |
 | `hoi4modutils-analysis.md` | **hoi4modutilities + fork 对比**：零容错解析器（反例教材）、fork 的 focus tree 语义校验（前置/互斥/环/坐标/可达）、地图安全措施（事务回滚/ID 上限）、`#!event:` 依赖协议 |
 | `parser-libraries.md` | **解析库调研**（2026-11-07）：jomini 双子星（同一作者 Rust+WASM）、官方语法陷阱清单对 cw.py 反向测验（三处跨游戏写法缺口当日修复）、陈旧项处置 |
-| `ai-agent-tools.md` | **AI agent 工具调研**（2026-11-07）：RHoiScribe 深读（37 工具/45 条约束/66 TOML）、Fostanico 置信分级与 baseline 去重、低星快评、三个最高优先差距 |
+| `ai-agent-tools.md` | AI 辅助模组开发工具的历史样本与适用范围 |
 | `standalone-tools-analysis.md` | **独立工具调研**（2026-11-07）：收录/借鉴/舍弃三档处置——MD focus 工具规则码、khoeos 标记保护、Irony 对象级冲突算法、hoi4treesnap 预览升级路线、舍弃清单理由在案 |
 | `md-repo-analysis.md` | **MD 官方仓解剖**（2026-11-07）：.gui 编写层专题——字段级统计（极简字段集/定位三轨/100%% 混用）、同名覆盖 1101 窗口的「保名三改」模式、legacy_lazy_load 性能惯例、5 条可吸收校验规则 |
 | `kr-repo-analysis.md` | **KR 官方仓解剖**（2026-11-07）：与工坊 md5 级一致（工坊深读即权威）、57 条 replace_path 清单、portraits 三层池、64 个 0 字节 .gfx 空文件清除技法、GFX 尺寸规格实测、素材包与发版工作流处置 |

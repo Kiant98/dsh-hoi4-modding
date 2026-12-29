@@ -1316,7 +1316,7 @@ def analyze_error_log(path: str, top_n: int = 15) -> dict:
             "found": False,
             "path": path,
             "message": "找不到 error.log",
-            "hint": "路径通常是 文档/Paradox Interactive/Hearts of Iron IV/logs/error.log。用 -debug 启动游戏才有完整信息。",
+            "hint": "路径通常是 文档/Paradox Interactive/Hearts of Iron IV/logs/error.log。需要更多诊断时可用 -debug_mode 启动游戏。",
         }
 
     raw = open(path, "rb").read()

@@ -5,6 +5,8 @@ description: HOI4 界面开发：.gui 结构、窗口与控件类型、定位与
 
 # 界面（GUI）
 
+用 `kiant_hoi4_audit_mod` 的 `scripts` 检查脚本窗口引用与依赖中的界面文件。观察 `resource_layers.gui_partial` 和遮蔽记录。窗口定义存在仍需实测可见条件、刷新与按钮状态。字体问题单独选 `fonts`。
+
 ## 两个文件系统，别混
 
 | 文件 | 作用 |

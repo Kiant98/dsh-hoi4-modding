@@ -5,6 +5,8 @@ description: HOI4 调试与校验：-debug_mode 启动参数、控制台命令�
 
 # 调试与校验
 
+用 `kiant_hoi4_analyze_error_log` 对比两次测试。传入 `log_path`、`baseline_path`、同轮 `game_log_path` 和 `changed_paths`，例如 `["common/ideas/example.txt"]`。先检查 `details.comparison` 的版本、DLC 和模组顺序，再看 `new_groups` 和重复次数变化。时间命中与路径命中都是排查线索，不能证明因果。缺失日志时保留未知状态。
+
 ## 打开调试能力
 
 Steam → 库 → 右键 HOI4 → 属性 → 通用 → 启动选项，填：
@@ -28,7 +30,9 @@ Steam → 库 → 右键 HOI4 → 属性 → 通用 → 启动选项，填：
 ```
 文档/Paradox Interactive/Hearts of Iron IV/logs/
 ├── error.log      ← 主要看这个
-├── game.log       ← 加载流程、mod 列表
+├── game.log       ← 运行期消息、游戏日期和脚本输出
+├── system.log     ← 版本、活动 DLC 和模组
+├── setup.log      ← 加载记录，例如 AI 策略文件
 └── ...
 ```
 
@@ -70,7 +74,7 @@ grep -nE "NS_|mymod" error.log | head -50
 grep -vE "common/(ai|countries|ideas|technologies)/" error.log | head -50
 ```
 
-更可靠的做法是**只比"改动前后新增"**：改之前跑一次记下行数，改之后再看多出来的部分。`kiant_hoi4_analyze_error_log` 会按消息模板聚类，把 3 万行压成 20 条，先看它。
+保存修改前的日志副本。设置 `details=true` 可按完整记录查看启动期和运行期统计。多行错误可能占用多行，比较时以记录数和错误组为准。
 
 ## 报错对照表
 
@@ -103,7 +107,7 @@ grep -vE "common/(ai|countries|ideas|technologies)/" error.log | head -50
 
 1. `kiant_hoi4_validate_mod` —— 先排除硬错误
 2. 启动器里 mod 是否勾选启用
-3. `game.log` 里搜 mod 名，确认它被加载了
+3. 查同一轮 `system.log` 中的 `Active Mod`，再结合 `setup.log` 确认相关文件是否加载
 4. 确认 `supported_version` 匹配
 5. 内容本身：国策树有没有被国家认领？事件有没有 `add_namespace`？决议分类有没有本地化？
 6. 详见 `EB-007`（内容不出现）、`EB-009`（覆盖没生效）

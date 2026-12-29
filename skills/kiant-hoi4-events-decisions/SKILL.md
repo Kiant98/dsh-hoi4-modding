@@ -5,6 +5,8 @@ description: HOI4 事件与决议编写：namespace 规则、触发方式、MTTH
 
 # 事件与决议
 
+事件 ID 在依赖中定义时，给 `kiant_hoi4_audit_mod` 传 `checks=["scripts"]` 和按加载顺序排列的 `dependencies`。若同名文件被替换，优先确认最终生效文件是否仍声明该事件及命名空间。用运行期日志核对实际调用国家和日期。
+
 ## 事件文件位置与 namespace
 
 `events/<任意名>.txt`。文件顶部必须有：

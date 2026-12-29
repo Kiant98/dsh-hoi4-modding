@@ -5,6 +5,8 @@ description: HOI4 模组兼容性与发布：加载顺序、覆盖原版文件�
 
 # 兼容性与发布
 
+多模组测试要保留同一轮 `system.log`、`setup.log`、`error.log` 与 `game.log`。按实际生效顺序把解包目录传给 `kiant_hoi4_audit_mod.dependencies`，低优先级在前，目标模组单列为 `mod_path`。同路径文件和 `replace_path` 都可能使先前定义失效。缺少依赖时标明未核对的层。
+
 ## 加载顺序
 
 同一路径下多个 mod 都定义了同名文件或同名 id 时，**后加载的覆盖先加载的**。加载顺序由启动器的 playset 决定（玩家可拖拽排序），mod 自身只能通过 `dependencies` 提建议，不能强制。

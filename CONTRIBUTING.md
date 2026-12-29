@@ -25,7 +25,7 @@ git clone https://github.com/Kiant98/dsh-hoi4-modding.git
 cd dsh-hoi4-modding
 python mcp-server/selftest.py          # 369 项断言，必须全绿
 python -B -m unittest discover -s tests -v  # 独立技能与 MCP 回归测试，Python 3.10+
-python mcp-server/server.py --list     # 20 个工具
+python mcp-server/server.py --list     # 22 个工具
 python mcp-server/server.py --call kiant_hoi4_validate_mod '{"mod_path":"examples/broken_mod"}'
 ```
 

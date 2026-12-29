@@ -118,7 +118,7 @@ Steam → 右键 HOI4 → 属性 → 启动选项 → -debug_mode
 看不到就：
 
 ```
-kiant_hoi4_analyze_error_log
+kiant_hoi4_analyze_error_log  {"details":true}
 ```
 
 它会把几万行日志压成几十条，按 `Invalid Scope` / `Unknown effect-type` / `Could not find sprite` 分类。只关注提到你 mod 文件名或 ID 的行，其余是原版噪声。

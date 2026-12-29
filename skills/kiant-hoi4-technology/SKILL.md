@@ -5,6 +5,8 @@ description: HOI4 科技树编写：technologies 结构、folder 与坐标、sta
 
 # 科技树
 
+定位科技页问题时，将本轮 `error.log` 与 `game.log` 一起交给 `kiant_hoi4_analyze_error_log`，先查加载阶段，再按游戏日期查看打开界面时的错误。为 `changed_paths` 提供完整相对路径，避免把不同目录中的同名文件归到一起。
+
 ## 文件与结构
 
 `common/technologies/*.txt`，根键 `technologies = { ... }`。

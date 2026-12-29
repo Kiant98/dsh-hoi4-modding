@@ -94,7 +94,9 @@ Paradox 引擎的失败方式是静默的：少个 BOM 整个本地化文件被�
 | 建骨架 | `kiant_hoi4_scaffold`（不要手写，手写必漏 namespace 和 BOM） |
 | 改完自检 | `kiant_hoi4_validate_mod deep=true` |
 | 想看效果但不想开游戏 | `kiant_hoi4_preview` |
-| 游戏里表现异常 | `kiant_hoi4_analyze_error_log` |
+| 游戏里表现异常 | `kiant_hoi4_analyze_error_log`，提供同轮 `game_log_path` 与可选 `baseline_path` |
+| 地图、字体或依赖覆盖 | `kiant_hoi4_audit_mod`，选择 `map`、`fonts` 或 `scripts`，说明未检查项 |
+| 查原版脚本用例 | `kiant_hoi4_script_lookup`，核对版本、文档与调用位置 |
 | **看到具体症状、报错、功能不对** | **`kiant_hoi4_error_book query="现象"` —— 这是排查第一步** |
 | 错题本没命中，想找思路 | `kiant_hoi4_solutions query="关键词"`（status 说明可信度） |
 | 评估兼容性 | `kiant_hoi4_list_overrides` |

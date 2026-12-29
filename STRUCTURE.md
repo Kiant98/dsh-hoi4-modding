@@ -18,7 +18,7 @@
         │                          │                          │
    ┌────▼─────┐            ┌───────▼───────┐          ┌───────▼──────┐
    │  技能层   │            │   工具层       │          │   参考层      │
-   │ 15 个技能 │            │ 20 个 MCP 工具 │          │ 163 篇文档    │
+   │ 15 个技能 │            │ 22 个 MCP 工具 │          │ 163 篇文档    │
    │ 「怎么做」│            │ 「机器来干」   │          │ 「为什么」    │
    └──────────┘            └───────┬───────┘          └──────────────┘
                                    │
@@ -49,7 +49,7 @@
 
 | 文件 | 干什么 |
 |---|---|
-| `plugin.json` | 版本号、15 个技能、20 个工具、资源路径都写在这。加了工具不登记，别的平台看不见它 |
+| `plugin.json` | 版本号、15 个技能、22 个工具、资源路径都写在这。加了工具不登记，别的平台看不见它 |
 | `README.md` | 主说明：能干什么、快速开始、工具与技能清单、边界 |
 | `STRUCTURE.md` | 本文件。每个文件干什么 + 想改东西时改哪 |
 | `ARCHITECTURE.md` | 五层架构、数据流、扩展点。想知道「加一个校验器要动哪几个文件」看这个 |
@@ -97,28 +97,29 @@
 
 ---
 
-## 五、`mcp-server/`：14 个 `.py` + 1 个 `README.md`
+## 五、`mcp-server/`：15 个 `.py` + 1 个 `README.md`
 
 纯标准库，零依赖，`python server.py` 就能跑。
 
 | 文件 | 干什么 | 行数 |
 |---|---|---|
-| `server.py` | MCP 协议循环（stdio JSON-RPC）+ 20 个工具的注册与参数 schema | 1123 |
-| `checks.py` | 结构校验：descriptor、本地化 BOM/键、括号、重复 id、事件 namespace、日志分析、覆盖比对 | 1582 |
-| `kb.py` | 知识库：索引构建、FTS5 双索引检索、范例查找、符号溯源、两级资料库 | 1472 |
-| `validators.py` | 可插拔的按类型校验器（11 个：ai_strategy/technology/assets/sprites/ui/on_actions/history/defines/music/focus_tree/loc_commands） | 1192 |
-| `selftest.py` | 369 项自检（含文档一致性检查 + 独立工具的单测 + 原版真实写法的回归），改完核心模块就跑 | 2302 |
+| `server.py` | MCP 协议循环（stdio JSON-RPC）+ 22 个工具的注册与参数 schema | 1178 |
+| `diagnostics.py` | 日志对比、依赖覆盖、原版查询与地图字体专项检查 | 163 |
+| `checks.py` | 结构校验：descriptor、本地化 BOM/键、括号、重复 id、事件 namespace、日志分析、覆盖比对 | 1596 |
+| `kb.py` | 知识库：索引构建、FTS5 双索引检索、范例查找、符号溯源、两级资料库 | 1498 |
+| `validators.py` | 可插拔的按类型校验器（11 个：ai_strategy/technology/assets/sprites/ui/on_actions/history/defines/music/focus_tree/loc_commands） | 1242 |
+| `selftest.py` | 369 项自检（原版文件与 Windows 路径检查按环境分别报告跳过，含文档一致性检查 + 独立工具的单测 + 原版真实写法的回归），改完核心模块就跑 | 2317 |
 | `playbook.py` | 错题本与方案库检索：按症状加权匹配、条目完整性检查 | 533 |
-| `scaffolder.py` | 12 类内容骨架生成，自动带 BOM 本地化 | 555 |
+| `scaffolder.py` | 12 类内容骨架生成，自动带 BOM 本地化 | 558 |
 | `preview.py` | 自包含 HTML 预览：游戏皮肤、国策树、按 `.gui` 几何拼的事件窗、内联贴图 | 771 |
 | `gui.py` | 只读 `.gui` 窗口树：抽控件几何（事件窗用它摆位），读不到就退回内置原版数值 | 296 |
 | `assets.py` | 游戏素材管线：`.gfx` sprite 索引、DDS/TGA 解码、缩放与 PNG data URI 编码 | 646 |
 | `cw.py` | Clausewitz 解析器：词法/语法 → 带行号的 AST。所有下游模块的地基 | 356 |
-| `remote.py` | 远端知识库同步（tarball + manifest + 缓存回退） | 290 |
+| `remote.py` | 远端知识库同步（tarball + manifest + 缓存回退） | 291 |
 | `planner.py` | 八阶段计划跟踪，写 `plan.json` + `ROADMAP.md` | 210 |
 | `bench.py` | 真实模组上量耗时与假阳性 | 89 |
 
-合计 11417 行，零第三方依赖。
+合计 11744 行。核心使用 Python 标准库，省份位图核对另需 Pillow。
 
 依赖方向严格单向：
 

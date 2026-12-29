@@ -40,6 +40,7 @@ BROKEN = os.path.join(ROOT, "examples", "broken_mod")
 
 _passed = 0
 _failed: list[str] = []
+_skipped: list[str] = []
 # test_structure_doc 在这里只记录文档声称的自检断言数，由 main() 在
 # 全部用例跑完后做双向严格核对（那时才知道真实总数）。
 _CLAIMED_SELFTEST_COUNTS: list[int] = []
@@ -53,6 +54,11 @@ def ok(label: str, cond: bool, detail: str = "") -> None:
     else:
         _failed.append(label)
         print(f"  \033[31mFAIL\033[0m {label}" + (f"  → {detail}" if detail else ""))
+
+
+def skip(label: str) -> None:
+    _skipped.append(label)
+    print(f"  \033[33mSKIP\033[0m {label}")
 
 
 def section(name: str) -> None:
@@ -114,7 +120,7 @@ def test_parser() -> None:
     #   2. kb.find_game_dir() 自动探测（和 validate_mod / self_check 同一套）
     #   3. knowledge/survey.local.json / survey.json 的 game_root
     # 第 2 级是后加的：入库的 survey.json 刻意不含路径，只靠第 3 级会让
-    # 本地装了游戏却没设环境变量的人白白跳过这条测试（项数也会少 1）。
+    # 本地装了游戏却没设环境变量的人白白跳过这条测试。
     vanilla = os.environ.get("HOI4_VANILLA_DIR", "").strip()
     vanilla_source = "HOI4_VANILLA_DIR" if vanilla else ""
     if not vanilla:
@@ -163,7 +169,7 @@ def test_parser() -> None:
            vanilla_fail == 0, f"失败 {vanilla_fail} 个")
     else:
         # 跳过时也要显式说明，不能静默通过
-        print("  \033[33mSKIP\033[0m 原版全量解析：未设置 HOI4_VANILLA_DIR，且 survey.json 里没有可用 game_root")
+        skip("原版全量解析，未找到可供验证的游戏脚本")
 
 
 # --------------------------------------------------------------------------- #
@@ -958,6 +964,8 @@ def test_kb() -> None:
             ok("盘符相对路径不会被拼到插件根目录下",
                not drive_rel.startswith(os.path.abspath(os.sep)),
                drive_rel)
+        else:
+            skip("Windows 盘符相对路径，仅在 Windows 验证")
         ok("空路径解析为空", r("") == "" and r("   ") == "", r(""))
 
         # 探测出的自带源必须真的存在（这正是「换台电脑也能用」的判据）
@@ -1102,6 +1110,7 @@ def test_remote() -> None:
             tf.add(pack, arcname="repo-main")
 
         cfg = {
+            "repo": "fixture/notes",  # keep cache identity stable when the mirror goes offline
             "mirror": tar_path,
             "manifest": os.path.join(repo, "manifest.json"),
             "paths": ["knowledge/notes", "references"],
@@ -1123,7 +1132,9 @@ def test_remote() -> None:
         # 断网：mirror 指向不存在的路径，应报错但保留缓存
         bad = dict(cfg, mirror=os.path.join(tmp, "nope.tar.gz"))
         fail = remote.pull(bad, force=True)
-        ok("下载失败时不抛异常而是返回错误", fail.get("ok") is False and "error" in fail, str(fail)[:120])
+        ok("下载失败时不抛异常而是返回错误",
+           fail.get("ok") is False and "error" in fail and fail.get("used_cache") is True
+           and fail.get("cached_version") == st2["local_version"], str(fail)[:120])
 
         # paths 配错：报错，但旧缓存必须原封不动（stage-then-switch）。
         # 之前直接 rmtree(dest) 再复制，copied==0 报错返回时缓存已经没了，
@@ -2277,7 +2288,8 @@ def main() -> int:
             print(f"  \033[31mFAIL\033[0m {fn.__name__} 抛异常")
             traceback.print_exc()
 
-    total = _passed + len(_failed)
+    executed = _passed + len(_failed)
+    total = executed + len(_skipped)
 
     # 文档声称的自检断言数，双向严格核对。
     # 放在这里是因为只有跑完所有用例，_passed 才是真实总数；
@@ -2290,12 +2302,14 @@ def main() -> int:
             )
 
     print()
+    if _skipped:
+        print(f"计划 {total} 项，执行 {executed} 项，跳过 {len(_skipped)} 项")
     if _failed:
-        print(f"\033[31m{len(_failed)} / {total} 项失败\033[0m")
+        print(f"\033[31m{len(_failed)} 项失败\033[0m")
         for f in _failed:
             print(f"  - {f}")
         return 1
-    print(f"\033[32m全部通过 {total} / {total}\033[0m")
+    print(f"\033[32m已执行项通过 {_passed} / {executed}\033[0m")
     return 0
 
 

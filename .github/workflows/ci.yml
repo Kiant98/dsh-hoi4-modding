@@ -24,5 +24,12 @@ jobs:
         run: python -B -m unittest discover -s tests -v
       - name: Package manifest
         run: node -e "const p=require('./package.json');if(p.name!=='dsh-hoi4-modding')throw new Error('bad name');"
-      - name: Pack dry run
-        run: npm pack --dry-run
+      - name: Standalone checks and toolkit self-test
+        run: |
+          python -B -m unittest discover -s platform/codex/hoi4-modding/tests -v
+          python -B mcp-server/selftest.py
+      - name: Exercise the npm archive
+        run: |
+          archive=$(npm pack --silent --pack-destination "$RUNNER_TEMP")
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          node tests/bundle-smoke.mjs "$RUNNER_TEMP/package"

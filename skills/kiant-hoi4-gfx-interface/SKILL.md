@@ -5,6 +5,8 @@ description: HOI4 图像与界面资源：DDS/TGA 规格、sprite 定义 .gfx、
 
 # GFX 与界面
 
+界面出现缺字时，用 `kiant_hoi4_audit_mod` 指定 `checks=["fonts"]`、`game_dir`、依赖和 `sample`。先看 `unchecked` 排除读不到的字体，再区分 `missing_sample`、`metric_issues` 与 `unresolved_textures`。字形存在时仍需验证对应分页贴图。
+
 ## 图片格式
 
 引擎读 `.dds` 和 `.tga`。DDS 用 DXT5（带 alpha）或 BC1（无 alpha），尺寸建议为 2 的幂（128/256/512），非 2 的幂多数情况能读但容易在缩放时出问题。

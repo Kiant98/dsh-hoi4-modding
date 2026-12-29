@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import assets
 import checks
+import diagnostics
 import cw
 import kb
 import planner
@@ -166,12 +167,14 @@ def tool_find_duplicates(args: dict) -> Any:
 def tool_analyze_error_log(args: dict) -> Any:
     path = args.get("log_path", "")
     if not path:
-        user_dir = kb.find_user_dir()
+        user_dir = args.get("user_dir") or kb.find_user_dir()
         candidates = [
             os.path.join(user_dir, "logs", "error.log") if user_dir else "",
             os.path.expanduser("~/Documents/Paradox Interactive/Hearts of Iron IV/logs/error.log"),
             os.path.expanduser("~/.local/share/Paradox Interactive/Hearts of Iron IV/logs/error.log"),
         ]
+        if args.get("user_dir"):
+            candidates = candidates[:1]
         for cand in candidates:
             if cand and os.path.isfile(cand):
                 path = cand
@@ -182,7 +185,12 @@ def tool_analyze_error_log(args: dict) -> Any:
                 "tried": [c for c in candidates if c],
                 "hint": "把 log_path 显式指到 error.log；游戏需用 -debug_mode 启动才会写详细内容（-debug 是社区讹传，启动器清单里没有）。",
             }
-    return checks.analyze_error_log(path, top_n=int(args.get("top_n", 15)))
+    n = int(args.get("top_n", 15))
+    result = checks.analyze_error_log(path, top_n=n)
+    if result["found"] and any(args.get(key) for key in (
+            "details", "baseline_path", "game_log_path", "changed_paths", "until", "keyword")):
+        result["details"] = diagnostics.log_details(path, args, diagnostics.limit(n))
+    return result
 
 
 def tool_list_overrides(args: dict) -> Any:
@@ -693,10 +701,60 @@ TOOLS: dict[str, tuple[Callable[[dict], Any], dict]] = {
     "kiant_hoi4_analyze_error_log": (
         tool_analyze_error_log,
         {
-            "description": "解析 error.log：按源文件与消息模板聚类计数，归类为语法/重复/引用缺失/地图数据等并给出排查方向。不传路径时自动查找。",
+            "description": "按模板汇总 error.log。details 保留多行原文，分开启动与运行期，可对比基线、标注修改路径、关联 game.log 时间点。",
             "inputSchema": {
                 "type": "object",
-                "properties": {"log_path": {"type": "string"}, "top_n": {"type": "integer"}},
+                "properties": {
+                    "log_path": {"type": "string", "description": "本次 error.log，默认从玩家目录查找"},
+                    "top_n": {"type": "integer", "minimum": 1, "maximum": 100, "default": 15},
+                    "details": {"type": "boolean", "description": "附完整记录统计和同目录 system.log、setup.log 的会话信息"},
+                    "game_log_path": {"type": "string", "description": "同轮 game.log，匹配墙钟时间与游戏日期"},
+                    "baseline_path": {"type": "string", "description": "修改前的 error.log"},
+                    "changed_paths": {"type": "array", "items": {"type": "string"},
+                                      "description": "模组内完整相对路径，仅标注命中"},
+                    "until": {"type": "string", "description": "明细截止游戏日期 YYYY.MM.DD 或 YYYY.MM.DD.HH"},
+                    "keyword": {"type": "string", "description": "对两轮明细应用相同关键词"},
+                    "game_dir": {"type": "string", "description": "游戏根目录，用于核对文件来源"},
+                    "user_dir": {"type": "string", "description": "玩家数据目录，用于读取启动器入口"},
+                },
+            },
+        },
+    ),
+    "kiant_hoi4_audit_mod": (
+        diagnostics.audit_mod,
+        {
+            "description": "只读专项检查。按游戏、依赖、模组的顺序核对脚本资源覆盖、地图和中文字体。仅显式提供 game_dir 才加入原版。",
+            "inputSchema": {
+                "type": "object", "required": ["mod_path"],
+                "properties": {
+                    "mod_path": {"type": "string"},
+                    "game_dir": {"type": "string"},
+                    "checks": {"type": "array", "minItems": 1, "uniqueItems": True,
+                               "items": {"type": "string", "enum": ["scripts", "map", "fonts"]},
+                               "default": ["scripts"]},
+                    "dependencies": {"type": "array", "items": {"type": "string"},
+                                     "description": "已解包的依赖目录，低优先级在前"},
+                    "target_version": {"type": "string", "description": "脚本检查目标版本，例如 1.20"},
+                    "vanilla_index": {"type": "boolean", "description": "脚本检查时在内存构建原版索引，耗时较长"},
+                    "bitmap": {"type": "boolean", "description": "地图检查包含省份位图颜色，需要 Pillow"},
+                    "sample": {"type": "string", "description": "字体检查使用的样本文字"},
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+                },
+            },
+        },
+    ),
+    "kiant_hoi4_script_lookup": (
+        diagnostics.lookup_script,
+        {
+            "description": "不建索引，按标识符查本机原版文档和脚本用例，返回版本、路径与行号。用 folder 缩小用例范围。",
+            "inputSchema": {
+                "type": "object", "required": ["token"],
+                "properties": {
+                    "token": {"type": "string", "description": "单个脚本标识符，例如 has_character_flag"},
+                    "game_dir": {"type": "string", "description": "默认自动查找游戏根目录"},
+                    "folder": {"type": "string", "description": "游戏内脚本目录，例如 common/characters"},
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 4},
+                },
             },
         },
     ),

@@ -5,6 +5,8 @@ description: HOI4 国策树编写：focus_tree 结构、坐标布局、前置与
 
 # 国策树
 
+带条件的 `icon` 需要逐个检查分支和回退图标。用 `kiant_hoi4_audit_mod` 的 `scripts` 检查查看 `conditional_icons` 和依赖覆盖，再到游戏切换触发条件。静态工具无法确定运行时选中了哪个分支。
+
 ## 文件位置
 
 `common/national_focus/<任意名>.txt`。一个文件可以放多个 `focus_tree`，一棵树属于一个国家（或一组国家）。

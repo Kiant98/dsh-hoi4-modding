@@ -23,7 +23,7 @@ source: 源码精读（Irony 冲突模块 3888 行、MD focus 工具、khoeos �
   empty_effects——与我们即将做的 focus 语义校验直接对照补差；其
   position_collision 白名单允许「不同树共享坐标」（`validate.py:225-240`）；
 - **两段式导入**（drawio.py:1-11）：先 snap 到网格预览，用户确认后才真正
-  build Focus 对象并消耗 ID——与 RHoiScribe 的 dry_run 协议异曲同工；
+  build Focus 对象并消耗 ID。
 - **ExportPlan 冻结模式**（export_plan.py:14-21）：把「渲染+写盘」所需输入
   冻结成不可变 plan 再执行——预览/生成工具的工程范式；
 - **899 行 parse→render→parse 等价性测试**（test_focus_tree_roundtrip.py）

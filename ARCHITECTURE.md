@@ -15,7 +15,7 @@
 │  agent（工作流与纪律） + 15 个技能（领域知识）           │
 │  references/（163 篇：上游 + 自撰 + 错题本 + 方案库，读用）   │
 ├─ L3 能力 ─────────────────────────────────────────────┤
-│  MCP 工具层：20 个工具，stdio JSON-RPC                    │
+│  MCP 工具层：22 个工具，stdio JSON-RPC                    │
 │  检索 / 校验 / 生成 / 预览 / 规划 / 日志 / 覆盖 / 错题本   │
 ├─ L2 分析 ─────────────────────────────────────────────┤
 │  checks.py（结构）  validators.py（按类型可插拔）        │
@@ -67,7 +67,7 @@ validators（科技/资产/图标/UI/钩子/历史/defines）→ 修
    ↓
 kiant_hoi4_preview 生成 HTML → 看结构对不对
    ↓
-进游戏 -debug → kiant_hoi4_analyze_error_log → 修
+进游戏 -debug_mode → kiant_hoi4_analyze_error_log → 修
    ↓
 kiant_hoi4_plan 标记完成
 ```
@@ -270,7 +270,7 @@ description: 一句话说清「什么场景下用这个技能」。这段是路�
 
 两个脚本，职责分开。
 
-`mcp-server/selftest.py` 有 368 项断言，十七组。纯接口级，不依赖外部数据，CI 里能跑。其中最关键的一组是 `examples/broken_mod/`：一个故意写坏的模组，注入 12 处经典缺陷，逐条断言「必须被某条检查以某个等级命中」。它同时是一份可执行的文档。想知道 `duplicates` 到底查什么，去读那个文件夹。
+`mcp-server/selftest.py` 有 369 项断言，十七组。纯接口级，不依赖外部数据，CI 里能跑。其中最关键的一组是 `examples/broken_mod/`：一个故意写坏的模组，注入 12 处经典缺陷，逐条断言「必须被某条检查以某个等级命中」。它同时是一份可执行的文档。想知道 `duplicates` 到底查什么，去读那个文件夹。
 
 `mcp-server/bench.py` 在真实模组上量耗时与噪音比，用法 `python bench.py <模组名或路径>`。它输出的 `error` 数量是假阳性的体温计：某次改动让一个干净 mod 的 error 从 0 跳到几百，说明新加的判定过严。
 

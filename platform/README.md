@@ -52,7 +52,7 @@ claude mcp add kiant-hoi4-modkit -- python3 /绝对路径/dsh-hoi4-modding/mcp-s
 
 或手动编辑 `~/.claude.json`，把上面的 `mcpServers` 片段合并进去。
 
-**验证**：新开会话，问「用 kiant_hoi4_validate_mod 检查 /path/to/mod」。工具列表里应能看到 20 个 `kiant_hoi4_*` 工具。
+**验证**：新开会话，问「用 kiant_hoi4_validate_mod 检查 /path/to/mod」。工具列表里应能看到 22 个 `kiant_hoi4_*` 工具。
 
 **先建知识库**，否则跨文件引用检查会降级：
 
