@@ -5,6 +5,8 @@ description: HOI4 游戏框架层：defines 覆盖、on_actions 钩子、game ru
 
 # 游戏框架
 
+建设、生产、节油和 Lua 覆盖请先查[版本与 AI 指南](../../platform/codex/hoi4-modding/references/version-ai.md)。用 `kiant_hoi4_validate_mod` 的 `deep=true` 检查常规策略及字面量，跨策略叠加和实际生效时间需在游戏中复测。
+
 这里放的是"改引擎行为"而不是"加内容"的东西。风险比加国策高一个量级——影响面是全游戏的。
 
 ## defines：改数值常数

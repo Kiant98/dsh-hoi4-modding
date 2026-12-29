@@ -14,6 +14,8 @@ sources:
 
 # 旧 mod 升级到 1.19 检查清单
 
+> 本文仅用于迁至 1.19。维护 1.20 系列时按实际目标设置 `supported_version`，参阅[版本与 AI 指南](../../platform/codex/hoi4-modding/references/version-ai.md)。
+
 基线 **1.19.x**（1.19.3.x 实测 checksum `5632`）。本文分「必做」「按需」「已确认破坏性变更」三块，每条都标了判定依据。
 
 ## 0. 三条升级铁律

@@ -11,14 +11,14 @@ verified_on: 1.19.x
 
 > 本文来自一次真实排障的完整复盘：一个 2900 科技、多国专属科技页的大型 Mod，
 > 出现"某国科技页方框全在、连线一条没有、error.log 干净"，以及"合并拆页后配件全变大框"。
-> 下面每条结论都在 1.19.3.0 上通过**游戏内对照实验**证实，并给出可复制的配方。
+> 历史案例基于 1.19.3.0，当前版本请重新验证。
 > 文中的 RVA 是本机 `hoi4.exe` 静态反汇编得到的排查线索，**版本更新后会变，只作原理参考**。
 
-## 0. 一句话铁律
+## 0. 排查入口
 
-| 想做什么 | 唯一正确做法 |
+| 想做什么 | 先核对 |
 |---|---|
-| 让某个国家的科技页出现连线 | folder 的 `available` 用 **`original_tag = XXX`**，**绝不要用 `has_country_flag`** |
+| 让某个国家的科技页出现连线 | 检查页面条件、路径两端、网格和初始化时机 |
 | 同一页里"大框 + 小框"混排 | 小框科技加 `force_use_small_tech_layout = yes`，**并且**把 `GFX_technology_<folder>_small_*_item_bg` 指向真正的小图 |
 | 页面完全不显示 | 检查 `available` 是不是被写成 `always = no` + `NOT = {...}`（AND 关系 = 永远 false） |
 
@@ -42,86 +42,26 @@ verified_on: 1.19.x
 
 | 你看到的 | 引擎里发生了什么 | 去哪查 |
 |---|---|---|
-| 页面在、方框在、**一条线都没有**、error.log 干净 | 画线循环在"解析网格"之前就把每个科技跳过了，或 path 没登记 | `available` 是否用了 `has_country_flag`（§3）；`path` 两端是否同 folder（§5.4） |
+| 页面在、方框在、**一条线都没有**、error.log 干净 | 可能涉及条件时机或 path 没登记 | `available` 是否用了 `has_country_flag`（§3）；`path` 两端是否同 folder（§5.4） |
 | 一部分线没有（通常是底盘↔配件这类跨页关系） | 两端不在同一 folder，跨页 path 永远不画 | 把两端并到同一 folder（§5.2） |
 | 方框没有了 | 该科技的 `<分支根>_tree` 找不到（`Found no grid box for tech`）或 item 模板名对不上 | GUI 里补齐网格 / 模板名 |
 | 小框科技显示成大框、还整体偏位 | 小框模板被用上了，但 `..._small_*_item_bg` 指向大图（203×84） | §4.3 |
 | 整页从不出现 | `available` 恒 false（`always = no` + `NOT`） | §3.4 |
 | 别的国家冒出不该有的页面 | `available` 条件写太宽（例如默认给所有国家发旗帜） | 改成 `original_tag` |
 
-## 3. 文件夹可用性：不要用运行时旗帜
+## 3. 文件夹可用性与复测
 
-### 3.1 症状与机理（本次最大坑）
+旧案例中，运行时旗帜在新档建页阶段尚未成立，改用国家标签后连线恢复。这个现象需要按版本复测。原版 `common/technology_tags/00_technology.txt` 150–163 行按 `has_dlc` 区分装甲页。检查网格、同页路径和坐标，再用新开档对照旗帜时机。`always = no` 与其他同层条件相与仍为假。
 
-写法（**错误**，但在很多大型 Mod 里大量存在）：
-
-```txt
-technology_folders = {
-    luftwaffe_folder = {
-        ledger = air
-        available = { has_country_flag = GER_air }
-    }
-}
-```
-
-配合 `on_startup` 里 `every_country { set_country_flag = ... }` 的初始化方式。
-
-**症状**：页面能进、科技方框整齐、**连线一条不画**、error.log 里一条相关记录都没有。旧存档里可能正常，
-**新开档必现**（这也是最容易误判成"存档问题"的地方）。
-
-**机理**（1.19.3 反汇编确认）：页面构建函数在建页时会遍历该页科技，对每个科技调用一次
-"解析该科技归属哪个 folder"（`0xad01a0`），这一步会**把 folder 的 available 触发器再按运行时状态求值一次**；
-`has_country_flag` 在这条路径上不成立时返回空对象，folder 名比对失败 →
-**该科技的所有 path 被静默跳过**（无日志）。方框由同一函数的另一个循环生成，所以照常显示。
-
-### 3.2 正确写法
-
-```txt
-technology_folders = {
-    luftwaffe_folder = {
-        ledger = air
-        available = { original_tag = GER }   # 只看国家标签，不依赖运行时旗帜
-    }
-}
-```
-
-`original_tag` 对傀儡/被吞并也稳定，且不受 `on_startup` 执行时机影响。
-
-### 3.3 批量修复脚本
+独立技能根目录下的 `scripts/tech_folder_available.py` 默认只读。仅当该旗帜的业务含义恒等于原始国家身份时，才显式指定映射。脚本只处理 `technology_folders` 内顶层 `available` 的简单条件，保留注释、嵌套与未知旗帜。
 
 ```powershell
-# 先看要改哪些（只读）
-python scripts/tech_folder_available.py "<Mod目录>" --check
-
-# 应用：has_country_flag = GER_air -> original_tag = GER（自动推断 XXX_air/XXX_armor -> XXX）
-python scripts/tech_folder_available.py "<Mod目录>" --apply
-
-# 回滚
-python scripts/tech_folder_available.py "<Mod目录>" --revert
+python scripts/tech_folder_available.py "$Mod" --check --map GER_air=GER
+python scripts/tech_folder_available.py "$Mod" --apply --map GER_air=GER
+python scripts/tech_folder_available.py "$Mod" --revert
 ```
 
-脚本会：
-- 只处理 `technology_folders` 里的 `available`，把 `has_country_flag = <TAG>_air/<TAG>_armor` 换成 `original_tag = <TAG>`；
-- 报告无法推断的旗帜名（保留原样，交人工判断）；
-- 备份原文件、支持回滚。
-
-### 3.4 顺带坑：`always = no` + `NOT = {...}`
-
-```txt
-# 永远不可见（AND 关系：always=no 已经把它锁死）
-available = { always = no  NOT = { has_country_flag = GER_armor  ... } }
-```
-
-如果本意是"除这些国家之外的默认页"，应该是：
-
-```txt
-available = { NOT = { original_tag = GER  original_tag = SOV  ... } }
-```
-
-### 3.5 验证方式（必做）
-
-只改数据不够，必须**新开档**（旧存档会掩盖问题）进对应国家，打开该页看连线。
-诊断时可以用 `scripts/errorlog_triage.py` 先扫一遍日志：如果没有科技树相关记录，基本就是这类静默跳过。
+备份位于模组同级，回滚前检查改写后的文件是否又被修改。新开档与旧档都验证页面、连线和可见国家。
 
 ## 4. 大框 / 小框混排
 
@@ -302,7 +242,7 @@ gridboxtype = {
 游戏加载时该科技找不到网格 → 报 `Found no grid box for tech X`（X 可能几十条），但文件本身语法合法。
 
 排查顺序：
-1. `common/technology_tags/00_technology.txt` 里 `folder` 是否注册、`available` 是否 `original_tag`；
+1. `common/technology_tags/00_technology.txt` 里 `folder` 是否注册、`available` 是否满足预期条件；
 2. 页面 GUI 里是否有该科技所属 `root` 的 gridbox；
 3. 科技条目是否仍有 `path = { ... }`（每段第一个元素是 root 网格 id）与 `folder = <folder>`；
 4. 对比 `_data` 源与生成文件：生成文件被改写后，重新生成并比对哈希即可定位。

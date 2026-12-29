@@ -23,7 +23,8 @@ Thanks for taking the time. Every entry in this toolkit was forced by a real mod
 ```bash
 git clone https://github.com/Kiant98/dsh-hoi4-modding.git
 cd dsh-hoi4-modding
-python mcp-server/selftest.py          # 368 项断言，必须全绿
+python mcp-server/selftest.py          # 369 项断言，必须全绿
+python -B -m unittest discover -s tests -v  # 独立技能与 MCP 回归测试，Python 3.10+
 python mcp-server/server.py --list     # 20 个工具
 python mcp-server/server.py --call kiant_hoi4_validate_mod '{"mod_path":"examples/broken_mod"}'
 ```
@@ -32,7 +33,7 @@ python mcp-server/server.py --call kiant_hoi4_validate_mod '{"mod_path":"example
 
 ## 硬性要求 · Hard requirements
 
-1. **`python mcp-server/selftest.py` 必须全绿**（当前 368 项）。改了校验器、解析器、文档数字，都得先跑它。
+1. **`python mcp-server/selftest.py` 必须全绿**（当前 369 项）。改了校验器、解析器、文档数字，都得先跑它。
 2. **文档里的数字必须与代码一致**。自检会跨 6 份文档核对「N 个技能 / N 个工具 / N 篇文档 / N 条错题本 / 自检项数」，写错就红。
 3. **工具、技能、脚本一律 `kiant-` / `kiant_hoi4_` 前缀**。自检会拦下旧的无前缀路径。
 4. **本地化文件必须 UTF-8 with BOM**；`.mod` / `descriptor.mod` 必须无 BOM。反了就是静默失效。
@@ -72,8 +73,8 @@ python mcp-server/server.py --call kiant_hoi4_validate_mod '{"mod_path":"example
 
 三步：
 
-1. 在 `mcp-server/validators.py` 写函数，签名 `def check_xxx(root) -> list[dict]`，返回项用 `{"level","file","line","message","hint"}`。
-2. 用装饰器注册（`@validator("xxx", category=...)`），自检会自动发现。
+1. 在 `mcp-server/validators.py` 写函数，签名 `def check_xxx(ctx: Ctx) -> list[dict]`，返回项用 `{"level","file","line","message","hint"}`。
+2. 用装饰器注册（`@validator("xxx", "说明")`），自检会自动发现。
 3. 在 `examples/broken_mod` 注入一处对应缺陷，并在 `selftest.py` 加断言：它能被抓到，且级别正确。
 
 **必须同时验证假阳性**：拿原版游戏跑 `kiant_hoi4_self_check`，新检查在原版上不应刷出大量 error。刷出来就说明规则太粗。

@@ -13,7 +13,7 @@
 | 2 | `localisation/english/broken_l_english.yml` | 没有 UTF-8 BOM（整个文件被游戏忽略） | `localisation` | error |
 | 3 | `common/ideologies/broken_ideologies.txt` | 少一个右花括号 | `syntax` | error |
 | 4 | `common/national_focus/broken_focus_dup.txt` | `BAD_focus_a` 与 `broken_focus.txt` 里的 id 撞车 | `duplicates` | error |
-| 5 | `common/national_focus/broken_focus.txt` | `BAD_focus_b` 没有本地化键 | `localisation` | error |
+| 5 | `common/national_focus/broken_focus.txt` | `BAD_focus_b` 没有本地化键，父模组可能提供 | `localisation` | info |
 | 6 | `events/broken_events.txt` | 没有 `add_namespace`，事件不注册 | `localisation` | error |
 | 7 | `events/broken_events.txt` | 事件标题/正文键缺失 | `localisation` | error |
 | 8 | `events/broken_events.txt` | 选项没有 `name`，也找不到 `BAD.1.a` | `localisation` | warn |
@@ -24,8 +24,12 @@
 | 13 | `broken_mod.mod` | 预览图字段写成 `thumbnail=`，应为 `picture=` | `descriptor` | warn |
 | 14 | `broken_mod/descriptor.mod` | 描述文件带 UTF-8 BOM（与 `.yml` 要求相反） | `descriptor` | warn |
 | 15 | `broken_mod.mod` | `replace_path` 只写在外层，内层没写 → 静默不生效 | `descriptor` | warn |
+| 16 | `common/on_actions/broken_on_actions.txt` | `events` 引用未知事件 | `on_actions` | info |
+| 17 | `common/on_actions/broken_on_actions.txt` | `random_events` 引用未知事件 | `on_actions` | info |
+| 18 | `history/countries/BAD_country.txt` | `add_ideas` 引用未知理念 | `history` | warn |
+| 19 | `common/ai_strategy/broken_fuel.txt` | `stop_above` 低于 `start_below` | `ai_strategy` | error |
 
-\* 标 info 的三条是「证据不足时的正确行为」：没索引原版，工具分不清是拼错还是原版本来就有。
+\* 标 info 的引用是「证据不足时的正确行为」：没索引原版，工具分不清是拼错还是原版本来就有。
 索引原版后它们会升级为 error —— `selftest.py` 里专门有一项断言这个升级。
 
 第 13~15 条是 2.2.0 加的：都是「文件看起来完全正确、游戏也不报错，但就是不生效」的类型。

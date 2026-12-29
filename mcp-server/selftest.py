@@ -175,7 +175,7 @@ def test_sample() -> None:
     report = checks.validate_mod(SAMPLE, deep=True)
     s = report["summary"]
     ok("0 个 error", s["errors"] == 0, str([i for i in report["issues"] if i["level"] == "error"][:3]))
-    ok("7 个校验器全部跑完", all(v["status"] == "ok" for v in report["validators"]),
+    ok("11 个校验器全部跑完", len(report["validators"]) == 11 and all(v["status"] == "ok" for v in report["validators"]),
        str([v for v in report["validators"] if v["status"] != "ok"]))
     ok("国策抽到 6 个", s["definitions"].get("focus") == 6, str(s["definitions"]))
     ok("本地化覆盖率 100%", any(
@@ -189,6 +189,7 @@ def test_sample() -> None:
 
 EXPECTED = [
     # (level, validator, 文件片段, 消息片段, 说明)
+    ("error", "ai_strategy", "broken_fuel.txt", "stop_above", "节油阈值顺序颠倒"),
     ("error", "descriptor", "descriptor.mod", "supported_version", "1.19.x 版本号写法不合法"),
     ("error", "localisation", "broken_l_english.yml", "BOM", "本地化文件缺 BOM"),
     ("error", "syntax", "broken_ideologies.txt", "unclosed", "少一个右花括号"),
@@ -663,7 +664,7 @@ def test_scaffolder() -> None:
     try:
         mod = os.path.join(tmp, "fresh")
         os.makedirs(mod)
-        scaffolder.scaffold(mod_path=mod, kind="mod", name="Fresh", tag="GER", namespace="fresh")
+        scaffolder.scaffold(mod_path=mod, kind="mod", name="Fresh", tag="GER", namespace="fresh", target_version="1.19")
         ok("mod 骨架建出 descriptor.mod", os.path.isfile(os.path.join(mod, "descriptor.mod")))
         desc = open(os.path.join(mod, "descriptor.mod"), encoding="utf-8").read()
         ok("supported_version 写成 1.19.*", '"1.19.*"' in desc, desc[:120])

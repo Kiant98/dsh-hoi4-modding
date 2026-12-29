@@ -89,27 +89,27 @@ option = {
 
 ## 决议
 
-`common/decisions/<任意名>.txt`。结构是两层：分类 → 决议。
+类别字段写在 `common/decisions/categories/NS_categories.txt`。同类的其他决议可以共享已有类别。
 
+```pdx
+NS_public_works = {
+    allowed = { original_tag = GER }
+    priority = 40
+}
 ```
-GER_decisions = {
-	icon = GFX_decision_generic_political_rally
-	allowed = { always = yes }
-	visible = { always = yes }
-	available = { always = yes }
 
-	GER_autobahn_program = {
-		icon = GFX_decision_generic_political_rally
-		cost = 150
-		days_remove = 90
-		available = {
-			has_political_power > 100
-		}
-		complete_effect = {
-			add_ideas = GER_autobahn
-		}
-		ai_will_do = { factor = 1 }
-	}
+决议写在 `common/decisions/NS_decisions.txt`。
+
+```pdx
+NS_public_works = {
+    NS_roads = {
+        icon = generic_construction
+        cost = 50
+        days_remove = 90
+        complete_effect = { add_stability = 0.01 }
+        remove_effect = { add_political_power = 10 }
+        ai_will_do = { factor = 1 }
+    }
 }
 ```
 
@@ -124,12 +124,12 @@ GER_decisions = {
 | `days_re_enable` | 完成后多久可再点 |
 | `fire_only_once = yes` | 只能执行一次 |
 | `remove_effect` | 执行完毕时的效果（配合 `days_remove`） |
-| `complete_effect` | 立即完成时的效果（无 `days_remove` 时） |
+| `complete_effect` | 选择时立即执行的效果 |
 | `is_good = yes` | 影响 AI 评估倾向 |
 | `target_trigger` | 需要选目标时用（如选国家） |
 | `on_map_mode` | 决议是否在地图上选点 |
 
-`days_remove` 与 `complete_effect` 的配合最容易搞错：**有 `days_remove` 时，进度条走完执行 `remove_effect`**；`complete_effect` 用于无耗时决议。写反了就是"点了没效果"。
+选择时执行 `complete_effect`，持续时间结束时执行 `remove_effect`。任务可通过 `activation` 或显式效果激活，使用 `days_mission_timeout` 与 `timeout_effect` 管理超时。原版例见 `common/decisions/AST.txt` 第 14、39、52、75 行。
 
 ## 事件的本地化三件套
 

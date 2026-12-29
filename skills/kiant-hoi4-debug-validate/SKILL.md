@@ -58,7 +58,7 @@ Steam → 库 → 右键 HOI4 → 属性 → 通用 → 启动选项，填：
 
 ## 先过滤，再修错
 
-**`error.log` 里 95% 以上是原版自带的噪声**，跟你的 mod 一点关系没有。开着一堆 mod 启动一次，日志几万行是常态。
+对比同样版本、DLC 和播放集的干净基线。检查全部新增异常和前后文，再按文件或前缀定位。
 
 所以第一步不是"修第一个报错"，而是**只留与你相关的行**：
 
@@ -79,7 +79,7 @@ grep -vE "common/(ai|countries|ideas|technologies)/" error.log | head -50
 | `Invalid Scope, supported: Country, provided: None` | 这条 effect/trigger 不支持当前作用域，且此处根本没有对象 | 用 `TAG = { }` / `<state_id> = { }` 切 scope；查 `documentation/effects_documentation.md` 里该条的 scope 分节 |
 | `Unknown effect-type` / `Unknown trigger-type` | 名字拼错，或该版本没有 | 对照 `documentation/` 与原版真实用例。**注意：它只报一行，所在块的后续兄弟节点仍会执行**，别以为整块都没跑 |
 | `Unknown modifier` | 修正名拼错 | grep 原版同名字段的确切拼法 |
-| `Invalid supported_version` | 版本号写法不合法，如 `"1.*"` | 通配符只能放最后一段，写 `"1.19.*"` |
+| `Invalid supported_version` | 版本号写法不合法，如 `"1.*"` | 通配符只能放最后一段，写 `"1.20.*"` |
 | `Found no grid box for tech %s` | 科技没有对应的 gridboxtype | `technology_folders` 里补 gridbox 与 item 模板 |
 | `Unexpected token` | 语法错误，多半括号/等号不配对；`.mod` 写 `thumbnail=` 也会报这个 | `kiant_hoi4_validate_mod` 定位文件与行号 |
 | `Could not find sprite GFX_xxx` | sprite 未注册或名字不符 | 查 `interface/*.gfx`，注意前缀规则 |

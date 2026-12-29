@@ -133,7 +133,7 @@ replace_path = "gfx/fonts"
 - `common/operations/_documentation.md:11`
 - `common/operation_tokens/_documentation.md:5`
 
-⇒ 引擎按 **ID**（不是按文件）索引定义；同一 ID 出现多次时由加载顺序决定谁胜出（【推断（强）】，顺序规则本身见 §5）。
+以上证据仅支持对应定义需要唯一 ID。不同类型要分别核对，重复国策 ID 可能造成前置冲突。`common/on_actions/00_on_actions.txt` 与 `17_ttbe_on_actions.txt` 则均定义了 `on_startup` 处理。
 
 ### 4.2 实证：重定义有多普遍（以科技为例）
 
@@ -152,7 +152,7 @@ replace_path = "gfx/fonts"
 
 - **整块替换 vs 子块合并，随类型不同【未确认】**：历史经验是 `idea`/`focus` 通常整体替换（覆盖后原定义里没写的字段会丢），而某些类型只改子块。**每类都要实测一次**，不要假设"只写 modifier 就能保留原 idea 的其它字段"。
 - **覆盖 = 冻结原版内容**：官方给该 ID 加字段/改数值后，你的版本里永远是旧的。
-- **ID 冲突不报错**：同 ID 重复定义通常静默；表现为"数值不对/属性没生效"，很难查。
+- 重复 ID 既可能在日志中报错，也可能造成无日志的行为冲突。
 
 ## 5. 加载顺序：能确认的只有"写出顺序"
 

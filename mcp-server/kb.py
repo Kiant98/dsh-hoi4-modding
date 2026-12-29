@@ -277,6 +277,26 @@ def _steam_libraries() -> list[str]:
     return roots
 
 
+def game_family(root="", target=""):
+    """An explicit compatibility target takes priority over the installed game."""
+    raw = target
+    if not raw:
+        try:
+            source = root or find_game_dir()
+            if not source:
+                return ""
+            with open(os.path.join(source, "launcher-settings.json"),
+                      encoding="utf-8-sig") as stream:
+                raw = json.load(stream)["rawVersion"]
+        except (OSError, KeyError, TypeError, ValueError):
+            return ""
+    if not isinstance(raw, str) or not re.fullmatch(r"\d+\.\d+(?:\.\d+)*(?:\.\*)?", raw):
+        if target:
+            raise ValueError("target_version 必须是游戏版本，如 1.20")
+        return ""
+    return ".".join(raw.split(".")[:2])
+
+
 def find_game_dir() -> str:
     """Locate the HOI4 install root (the folder containing common/ and events/)."""
     env = os.environ.get("HOI4_GAME", "").strip()
@@ -512,7 +532,9 @@ def _extract_engine_docs(relpath: str, text: str) -> list[tuple[str, str, int, s
     total = len(lines)
     out: list[tuple[str, str, int, str]] = []
     for i, line in enumerate(lines):
-        m = DOC_HEAD_RE.match(line)
+        if kind == "modifier":
+            line = re.sub(r'<span id="[^"]+"></span>', '', line)
+        m = DOC_HEAD_TOKEN_RE.match(line) if kind == "modifier" else DOC_HEAD_RE.match(line)
         if not m and mode == "loose":
             m = DOC_HEAD_LOOSE_RE.match(line)
         elif not m and mode == "token":
@@ -578,11 +600,14 @@ def extract_symbols(relpath: str, text: str) -> dict[str, Any]:
                 out["refs"].append({"kind": "file", "target": val})
 
     if "/national_focus/" in lower:
-        for tree in cw.get_all(root, "focus_tree"):
+        for st in cw.stmts(root):
+            if st.key in {"shared_focus", "joint_focus"} and isinstance(st.value, cw.Block):
+                add((_text(st.value, "id"), "focus", st.line, _text(st.value, "icon")))
+        for tree in cw.get_all(root, "focus_tree") + cw.get_all(root, "joint_focus_tree"):
             if not isinstance(tree.value, cw.Block):
                 continue
             add((_text(tree.value, "id"), "focus_tree", tree.line, ""))
-            for st in cw.get_all(tree.value, "focus"):
+            for st in cw.get_all(tree.value, "focus") + cw.get_all(tree.value, "joint_focus"):
                 if isinstance(st.value, cw.Block):
                     add((_text(st.value, "id"), "focus", st.line, _text(st.value, "icon")))
             for st in cw.get_all(tree.value, "shared_focus"):
@@ -604,12 +629,9 @@ def extract_symbols(relpath: str, text: str) -> dict[str, Any]:
         for cat in cw.stmts(root):
             if not isinstance(cat.value, cw.Block):
                 continue
-            if not any(
-                s.key in {"icon", "allowed", "visible", "available", "on_map_mode", "priority"}
-                for s in cw.stmts(cat.value)
-            ):
+            if "/decisions/categories/" in lower:
+                add((cat.key, "decision_category", cat.line, ""))
                 continue
-            add((cat.key, "decision_category", cat.line, ""))
             for dec in cw.stmts(cat.value):
                 if isinstance(dec.value, cw.Block) and dec.key not in {
                     "allowed", "visible", "available", "target_trigger", "target_root_trigger"
@@ -786,6 +808,9 @@ def build(
             report["sources"].append({"name": name, "error": f"目录不存在: {path}"})
             continue
 
+        extractor_key = "extractor:" + name
+        signature = json.dumps([2, os.path.realpath(path), sorted(keep_langs)])
+        reuse = incremental and meta_get(conn, extractor_key) == signature
         known: dict[str, tuple[int, float, str]] = {}
         # 全量重建也要读 known：stale 清理（删除已从磁盘消失的文件行）对
         # 两种模式同样必要。只放在 incremental 分支里的话，全量重建不清
@@ -832,7 +857,7 @@ def build(
             # 自愈机会。utf-8?（个别坏字节）仍可跳过：size/mtime 没变的话
             # 重读结果相同，等文件真被改了自然重新索引。
             if (
-                incremental
+                reuse
                 and prev
                 and prev[0] == st.st_size
                 and abs(prev[1] - st.st_mtime) < 1
@@ -912,6 +937,7 @@ def build(
                 added += 1
 
         if not truncated:
+            conn.execute("INSERT OR REPLACE INTO meta(key,value) VALUES(?,?)", (extractor_key, signature))
             # stale = 已索引但本轮没在磁盘上见到的文件。max_files_per_source
             # 截断时 seen 只装了前 N 个，直接删会把上限之后的全部行误删——
             # 试跑一次就把完整索引毁掉，所以截断时跳过清理。

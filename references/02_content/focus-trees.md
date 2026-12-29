@@ -84,8 +84,8 @@ focus = {
 	cost = 8                        # 天数 = cost × 7（原版 germany.txt:19 注释：x7 to get the days）
 
 	prerequisite = { focus = MY_focus_zero }            # 前置（可写多行 = AND）
-	# prerequisite = { focus = A focus = B }             # 多个写在同一块 = 全都要
-	# 也可以用 OR 分支：prerequisite = { focus = A } + 另一个同名块（多个 prerequisite 块 = OR）
+	# prerequisite = { focus = A focus = B }             # 同一块内满足 A 或 B 即可
+	# 多个独立 prerequisite 块要全部满足（AND）
 	mutually_exclusive = { focus = MY_focus_two }        # 互斥（双向：对方也要声明）
 
 	available = {                   # 不满足 = 可见但灰、不能点
@@ -133,11 +133,11 @@ focus = {
 `country = { ... }` 不是「谁拥有这棵树」的布尔开关，而是 **MTTH 式打分**：游戏在**开局前**给每个国家算一遍所有 `focus_tree` 的分数，**取分数最高的那一棵加载**（官方 wiki: National focus modding §Focus tree；游戏内字符串也有 `Only one national focus tree should be default`）。要点：
 
 - **同一国家同一时间只有一棵激活的国策树**，没有「多棵树变成多个标签页」这回事。`default = yes` 只影响「所有树都是 0 分时选谁」（原版只有 `generic_focus` 是 default）。
-- 给**已有专属树**的国家（如 SWE、GER、SOV）加国策，不能只写一棵新树——它会和原版树比分，可能被原版压掉、也可能顶掉原版（取决于分数/加载顺序），两种都不可靠。正确做法只有：
+- 接管已有专属树可用新 ID，并在目标 DLC 和标签条件下取得严格更高的分数。要保留既有分支或动态切换时，可以选择以下方式。
   1. **覆盖原版树文件**（复制整棵原树 + 改动；升级易冲突）；
   2. 用 `load_focus_tree = { tree = ... }` **换树**（会顶掉原树，适合政体切换）；
   3. 把新节点做成 **shared_focus** 并让原树 `shared_focus = ...`（仍需改原树或覆盖）。
-- 给**没有专属树**的国家（用 `generic_focus`，分数 0）加一棵自己的树：只要 `modifier = { add = 10 original_tag = XXX }` 就稳定接管，这是最干净的入门做法。
+- `generic_focus` 的 `factor = 1`（1.20.2.1，`generic.txt` 18–25）。加 10 能超过它，另检查是否存在其他候选。
 - 官方原版里同 tag 的多个树（如法国 `french/vichy/free`、澳大利亚 `australian/australia_taog`）都是**互斥的候选树**，靠条件/DLC 分数或 `load_focus_tree` 切换，不是同时显示。
 
 ## 3. 最小可跑完整示例（放在 mod 里）
@@ -325,8 +325,8 @@ KR 的国策树是全工坊最复杂的共享场景（199 个文件、77.9 万�
 
 | 做法 | 结果 | 何时用 |
 |---|---|---|
-| 新建 `common/national_focus/HHO_xxx.txt` | 追加一棵新树（只能接管「没有专属树」的国家）或新共享国策 | 推荐，但先确认目标国家原版没有专属树（`generic_focus`） |
-| 新文件里重定义一个原版 `focus` id | 覆盖该条国策（后者覆盖前者，界面位置/前置会变） | 小改动、想保留原版其他国策（仍建议实测） |
+| 新建 `common/national_focus/HHO_xxx.txt` | 增加新候选或共享国策 | 比较有效条件和分数 |
+| 在不同文件中重用国策 ID | 引用、坐标、前置连线可能冲突 | 避免这种做法 |
 | 同名文件 `common/national_focus/germany.txt` | **整体替换**德国整棵树 38,934 行 | 极不推荐：原版一更新你就落后，且极易漏写导致别国引用断链 |
 
 ## 6. 1.19 相关变化与注意

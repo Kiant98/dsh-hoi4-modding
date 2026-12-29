@@ -17,14 +17,14 @@ focus_tree = {
 	country = {
 		factor = 0
 		modifier = {
-			add = 10
+			add = 20
 			tag = GER
 		}
 	}
 	default = no
 
 	focus = {
-		id = GER_autobahn
+		id = NS_GER_autobahn
 		icon = GFX_focus_generic_industry_2
 		cost = 10
 		x = 0
@@ -38,7 +38,7 @@ focus_tree = {
 
 ### `country` 块决定谁拥有这棵树
 
-`factor = 0` 加上 `modifier` 是标准写法：基础权重 0，满足条件才 +10 抢到。多个 mod 都定义了某国树时，权重高的胜出。
+`factor = 0` 加上 `modifier` 是标准写法：基础权重 0，满足条件加 20。原版 generic 基础分 1，德国对应加 10，避免同分。多个 mod 都定义了某国树时，权重高的胜出。
 
 `default = no` 表示这棵树不是"无人认领时的兜底树"。做通用树（比如所有小国共用的那棵）时才有意义。
 
@@ -53,8 +53,8 @@ focus_tree = {
 
 ```
 focus = {
-	id = GER_autobahn_2
-	relative_position_id = GER_autobahn
+	id = NS_GER_autobahn_2
+	relative_position_id = NS_GER_autobahn
 	x = 0
 	y = 1
 	...
@@ -66,8 +66,8 @@ focus = {
 ```
 focus = {
 	id = GER_rearm
-	prerequisite = { focus = GER_autobahn }
-	prerequisite = { focus = GER_industry }     # 再来一行表示"或"
+	prerequisite = { focus = NS_GER_autobahn }
+	prerequisite = { focus = GER_industry }     # 再来一块表示“且”
 	mutually_exclusive = { focus = GER_purge }
 	...
 }
@@ -75,10 +75,10 @@ focus = {
 
 关键区别：
 
-- **同一个 `prerequisite` 块里写多个 `focus`** → 需要全部满足（与）
-- **写多个 `prerequisite` 块** → 满足任一即可（或）
+- **同一个 `prerequisite` 块里写多个 `focus`** → 其中任选一项（或）
+- **写多个 `prerequisite` 块** → 每块都要满足（与）
 
-这个语义很容易写反，写完用 `kiant_hoi4_parse_script` 打印出来核对结构。
+可对照原版 `argentina.txt` 第 114、184、222 行。写完用 `kiant_hoi4_parse_script` 打印出来核对结构。
 
 ## 条件
 

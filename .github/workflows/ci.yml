@@ -20,6 +20,8 @@ jobs:
           python -m py_compile mcp-server/*.py
           find . -type d -name __pycache__ -prune -exec rm -rf {} +
           find . -name '*.pyc' -delete
+      - name: HOI4 skill regression tests
+        run: python -B -m unittest discover -s tests -v
       - name: Package manifest
         run: node -e "const p=require('./package.json');if(p.name!=='dsh-hoi4-modding')throw new Error('bad name');"
       - name: Pack dry run
